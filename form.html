@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Profile Setup</title>
+  <link rel="stylesheet" href="./dist/output.css">
+</head>
+
+<body class="bg-gray-50 min-h-screen flex items-center justify-center">
+
+  <!-- Setup Card -->
+  <div class="bg-white w-full max-w-md p-6 rounded-xl shadow-lg">
+
+    <h2 class="text-2xl font-semibold text-center text-gray-800">
+      Complete Your Profile
+    </h2>
+    <p class="text-center text-sm text-gray-500 mt-1">
+      This helps personalize your dashboard
+    </p>
+
+    <form class="mt-6 space-y-4">
+
+      <!-- Name -->
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Name</label>
+        <input
+          type="text"
+          placeholder="Your name"
+          class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2
+                 focus:outline-none focus:ring-2 focus:ring-purple-500">
+      </div>
+
+      <!-- Niche -->
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Niche</label>
+        <input
+          type="text"
+          placeholder="Fashion, Tech, Fitness..."
+          class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2
+                 focus:outline-none focus:ring-2 focus:ring-purple-500">
+      </div>
+
+      <!-- Country -->
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Country</label>
+        <input
+          type="text"
+          placeholder="Country"
+          class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2
+                 focus:outline-none focus:ring-2 focus:ring-purple-500">
+      </div>
+
+      <!-- Currency -->
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Currency</label>
+        <select
+          class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2
+                 focus:outline-none focus:ring-2 focus:ring-purple-500">
+          <option>Select currency</option>
+          <option>INR (₹)</option>
+          <option>USD ($)</option>
+          <option>EUR (€)</option>
+        </select>
+      </div>
+
+      <!-- Button -->
+      <button
+        type="button"
+        class="w-full bg-purple-600 hover:bg-purple-700 text-white
+               py-2 rounded-md font-medium transition">
+        Continue to Dashboard →
+      </button>
+
+    </form>
+
+  </div>
+
+</body>
+</html>
