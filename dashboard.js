@@ -32,10 +32,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.getElementById("revenueRange")
 ?.addEventListener("change", function () {
-
     const days = Number(this.value);
+    initDashboardRevenueChart(days);
 
-    initDashboardRevenueChart(7);
 });
     setupProfileDropdown();
 
@@ -60,19 +59,20 @@ async function loadDashboardRevenue() {
 
     try {
 
-        const response = await fetch(
-            `http://localhost:5000/api/packages?email=${currentUser.email}`
-        );
+        const [pkgRes, revRes] = await Promise.all([
+            fetch(`http://localhost:5000/api/packages?email=${currentUser.email}`),
+            fetch(`http://localhost:5000/api/revenue?email=${currentUser.email}`)
+        ]);
 
-        const packages = await response.json();
+        const packages = await pkgRes.json();
+        const revenues = await revRes.json();
 
-        calculateDashboardRevenue(packages);
+        calculateDashboardRevenue(packages, revenues);   // ✅ pass both
         calculateDashboardCampaigns(packages);
 
     } catch (err) {
         console.error("Dashboard revenue error:", err);
     }
-    
 }
 
 function renderDashboardChart(data) {
@@ -103,71 +103,59 @@ function renderDashboardChart(data) {
     });
 }
 
-function calculateDashboardRevenue(packages) {
-
+function calculateDashboardRevenue(packages, revenues = []) {
     const totalEl = document.getElementById("totalEarnings");
-    const growthEl = document.querySelector("#totalEarnings")
-        ?.closest("div")
-        ?.querySelector("p.text-sm");
 
     const now = new Date();
-
     const thisMonth = now.getMonth();
     const thisYear = now.getFullYear();
 
+    let totalReceivedThisMonth = 0;
 
-    let thisMonthTotal = 0;
-
+    // ===== COMPLETED PR PACKAGES RECEIVED THIS MONTH =====
     packages.forEach(pkg => {
-
         if (pkg.status?.toLowerCase() !== "completed") return;
+        if (!pkg.endDate) return;
 
-        const endDate = new Date(pkg.endDate);
+        const completedDate = new Date(pkg.endDate);
         const value = parseFloat(pkg.totalValue) || 0;
 
-        // THIS MONTH
         if (
-            endDate.getMonth() === thisMonth &&
-            endDate.getFullYear() === thisYear
+            completedDate.getMonth() === thisMonth &&
+            completedDate.getFullYear() === thisYear
         ) {
-            thisMonthTotal += value;
+            totalReceivedThisMonth += value;
         }
-
-        // SAME MONTH LAST YEAR
-        // if (
-        //     endDate.getMonth() === thisMonth &&
-        //     endDate.getFullYear() === lastYear
-        // ) {
-        //     lastYearSameMonthTotal += value;
-        // }
     });
 
-    // Growth %
-    let growth = 0;
+    // ===== COMPLETED OTHER REVENUE RECEIVED THIS MONTH =====
+    revenues.forEach(r => {
+        if (r.status?.toLowerCase() !== "completed") return;
 
-    // if (lastYearSameMonthTotal > 0) {
-    //     growth =
-    //         ((thisMonthTotal - lastYearSameMonthTotal) /
-    //             lastYearSameMonthTotal) *
-    //         100;
-    // }
+        // Prefer endDate as received date, else fallback to startDate
+        const receivedDateRaw = r.endDate || r.startDate;
+        if (!receivedDateRaw) return;
+
+        const receivedDate = new Date(receivedDateRaw);
+        const amount = parseFloat(r.amount) || 0;
+
+        if (
+            receivedDate.getMonth() === thisMonth &&
+            receivedDate.getFullYear() === thisYear
+        ) {
+            totalReceivedThisMonth += amount;
+        }
+    });
 
     if (totalEl) {
-        totalEl.textContent =
-            "₹" + thisMonthTotal.toLocaleString("en-IN");
+        totalEl.textContent = "₹" + totalReceivedThisMonth.toLocaleString("en-IN");
     }
-
-    // if (growthEl) {
-    //     const sign = growth >= 0 ? "+" : "";
-    //     growthEl.textContent =
-    //         `${sign}${growth.toFixed(1)}% from last year`;
-    // }
 }
 
 function calculateDashboardCampaigns(packages) {
 
     const campaignEl = document.getElementById("activeCampaigns");
-    const endingEl = document.getElementById("endingThisWeek");
+    const endingEl = document.getElementById("endingThisWeekText");
 
     if (!campaignEl) return;
 

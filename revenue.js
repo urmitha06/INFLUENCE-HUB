@@ -122,18 +122,6 @@ function renderCategoryBreakdown(categories, total) {
         `;
     }
 }
-// ===== STATS CALCULATION =====
-// function updateRevenueStats(items) {
-//     const totalDisplay = document.getElementById('totalRevenue');
-//     const activeDisplay = document.getElementById('activeSources');
-    
-//     const total = items.reduce((sum, item) => sum + parseFloat(item.amount || 0), 0);
-//     const activeCount = items.filter(i => i.status.toLowerCase() === 'active').length;
-
-//     if (totalDisplay) totalDisplay.textContent = `₹${total.toLocaleString()}`;
-//     if (activeDisplay) activeDisplay.textContent = activeCount;
-// }
-
 
     let totalCompleted = 0;
     let revenueReceived = 0;
@@ -348,6 +336,14 @@ if (!currentUser) {
         document.getElementById('revenueForm').reset();
 
         await loadRevenueData();
+
+        if (typeof loadDashboardRevenue === "function") {
+         await loadDashboardRevenue();
+         }
+
+         if (typeof initDashboardRevenueChart === "function") {
+           await initDashboardRevenueChart(7);
+        }
 
     } catch (err) {
         console.error("Error saving revenue:", err);

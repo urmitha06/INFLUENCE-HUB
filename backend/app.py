@@ -65,6 +65,7 @@ def init_db():
     userEmail TEXT NOT NULL,
     platform TEXT NOT NULL,
     apiKey TEXT,
+    identifier TEXT,
     username TEXT,
     displayName TEXT,
     followers INTEGER DEFAULT 0,
@@ -457,6 +458,8 @@ def update_social_metrics(account):
 
     return account
 
+import requests
+
 def get_platform_defaults(platform):
     platform = (platform or "").lower()
 
@@ -518,6 +521,50 @@ def get_platform_defaults(platform):
         "growth": 500
     })
 
+def fetch_youtube_data(api_key, identifier):
+    url = "https://www.googleapis.com/youtube/v3/channels"
+
+    params = {
+        "part": "snippet,statistics",
+        "key": api_key
+    }
+
+    if identifier.startswith("@"):
+        params["forHandle"] = identifier
+    else:
+        params["id"] = identifier
+
+    response = requests.get(url, params=params, timeout=15)
+    data = response.json()
+
+    if response.status_code != 200:
+        return None, data.get("error", {}).get("message", "YouTube API error")
+
+    items = data.get("items", [])
+    if not items:
+        return None, "No YouTube channel found"
+
+    channel = items[0]
+    snippet = channel.get("snippet", {})
+    stats = channel.get("statistics", {})
+
+    followers = int(stats.get("subscriberCount", 0))
+    posts = int(stats.get("videoCount", 0))
+    views = int(stats.get("viewCount", 0))
+
+    avg_views = views // max(posts, 1)
+    engagement = round((avg_views / max(followers, 1)) * 100, 2)
+
+    return {
+        "username": snippet.get("customUrl", snippet.get("title", "youtube_channel")),
+        "displayName": snippet.get("title", "YouTube Channel"),
+        "followers": followers,
+        "posts": posts,
+        "engagementRate": engagement,
+        "avgViews": avg_views,
+        "growth": 0
+    }, None
+    
 @app.route('/api/social/connect', methods=['POST'])
 def connect_social_account():
     data = request.json
@@ -525,9 +572,81 @@ def connect_social_account():
     user_email = data.get('userEmail')
     platform = data.get('platform')
     api_key = data.get('apiKey')
+    identifier = data.get('identifier')
 
     if not user_email or not platform or not api_key:
         return jsonify({"status": "error", "message": "userEmail, platform and apiKey are required"}), 400
+
+    if platform.lower() == "youtube" and not identifier:
+        return jsonify({"status": "error", "message": "YouTube identifier is required"}), 400
+
+    conn = get_db_connection()
+
+    try:
+        # Get real data for YouTube
+        if platform.lower() == "youtube":
+            account_data, error = fetch_youtube_data(api_key, identifier)
+            if error:
+                conn.close()
+                return jsonify({"status": "error", "message": error}), 400
+        else:
+            account_data = get_platform_defaults(platform)
+
+        account_id = f"{platform.lower()}_{int(datetime.utcnow().timestamp() * 1000)}"
+
+        # Optional: remove old same-platform account for same user
+        conn.execute('DELETE FROM social_accounts WHERE userEmail = ? AND lower(platform) = lower(?)',
+                     (user_email, platform))
+
+        conn.execute('''
+            INSERT INTO social_accounts
+            (id, userEmail, platform, apiKey, username, displayName, followers, posts,
+             engagementRate, avgViews, growth, verified, lastUpdated)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            account_id,
+            user_email,
+            platform,
+            api_key,
+            account_data["username"],
+            account_data["displayName"],
+            account_data["followers"],
+            account_data["posts"],
+            account_data["engagementRate"],
+            account_data["avgViews"],
+            account_data.get("growth", 0),
+            0,
+            datetime.utcnow().isoformat()
+        ))
+
+        conn.commit()
+
+        row = conn.execute(
+            'SELECT * FROM social_accounts WHERE id = ?',
+            (account_id,)
+        ).fetchone()
+
+        conn.close()
+
+        return jsonify({
+            "status": "success",
+            "account": dict(row)
+        }), 201
+
+    except Exception as e:
+        conn.close()
+        return jsonify({"status": "error", "message": str(e)}), 500
+    data = request.json
+
+    user_email = data.get('userEmail')
+    platform = data.get('platform')
+    api_key = data.get('apiKey')
+    identifier = data.get('identifier')
+
+    if not user_email or not platform or not api_key:
+        return jsonify({"status": "error", "message": "userEmail, platform and apiKey are required"}), 400
+    if platform.lower() == "youtube" and not identifier:
+        return jsonify({"status": "error", "message": "YouTube identifier is required"}), 400
 
     defaults = get_platform_defaults(platform)
 
@@ -570,7 +689,6 @@ def connect_social_account():
         "status": "success",
         "account": dict(row)
     }), 201
-
 @app.route('/api/social/user', methods=['GET'])
 def get_user_social_accounts():
     email = request.args.get('email')
@@ -583,36 +701,14 @@ def get_user_social_accounts():
         'SELECT * FROM social_accounts WHERE userEmail = ?',
         (email,)
     ).fetchall()
+    conn.close()
 
     accounts = [dict(r) for r in rows]
 
-    updated_accounts = []
-    for account in accounts:
-        updated = update_social_metrics(account)
-
-        conn.execute('''
-            UPDATE social_accounts
-            SET followers = ?, avgViews = ?, engagementRate = ?, growth = ?, lastUpdated = ?
-            WHERE id = ?
-        ''', (
-            updated["followers"],
-            updated["avgViews"],
-            updated["engagementRate"],
-            updated["growth"],
-            updated["lastUpdated"],
-            updated["id"]
-        ))
-
-        updated_accounts.append(updated)
-
-    conn.commit()
-    conn.close()
-
     return jsonify({
         "status": "success",
-        "accounts": updated_accounts
+        "accounts": accounts
     }), 200
-
 
 @app.route("/api/social", methods=["GET"])
 def get_social():
