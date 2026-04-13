@@ -10,6 +10,9 @@ async function loadSocialMedia() {
 
         if (data.status === "success") {
             renderSocialCards(data.accounts);
+            if (typeof loadTotalFollowers === "function") {
+         loadTotalFollowers();
+        }
         }
     } catch (err) {
         console.error("Error:", err);
@@ -74,13 +77,23 @@ function renderSocialCards(accounts) {
     `;
 }
 
+
+
 function startSocialMediaAutoRefresh() {
     if (socialMediaIntervalStarted) return;
     socialMediaIntervalStarted = true;
 
     setInterval(() => {
         const currentUser = JSON.parse(localStorage.getItem("currentUser"));
-        if (currentUser && currentUser.email === "demo@influencehub.com") {
+        const socialSection = document.getElementById("socialMediaSection");
+
+        if (
+            currentUser &&
+            currentUser.email === "demo@influencehub.com" &&
+            socialSection &&
+            !socialSection.classList.contains("hidden") &&
+            document.visibilityState === "visible"
+        ) {
             loadSocialMedia();
         }
     }, 5000);

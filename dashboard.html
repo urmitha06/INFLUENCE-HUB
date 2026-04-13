@@ -495,6 +495,220 @@ document.write(`<option value="${m}">${m}</option>`)
   </div>
 
 </div>
+
+<div id="profileSection" class="section-content hidden">
+  <div class="space-y-6">
+
+    <!-- Top Profile Card -->
+    <div class="bg-gradient-to-r from-purple-600 via-pink-500 to-blue-500 rounded-3xl p-8 text-white shadow-xl">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+        
+        <div class="flex items-center gap-5">
+          <div id="profileAvatar"
+          class="w-24 h-24 rounded-full bg-white/20 border-4 border-white/30 flex items-center justify-center text-3xl font-bold backdrop-blur-sm">
+    <!-- initials will come from JS -->
+         </div>
+
+          <div>
+    <h2 id="profileFullName" class="text-3xl font-bold"></h2>
+    <p id="profileEmailTop" class="text-white/90 mt-1"></p>
+
+    <div class="flex flex-wrap gap-2 mt-3">
+      <span id="profileProfessionBadge"
+        class="px-3 py-1 rounded-full bg-white/20 text-sm"></span>
+
+      <span id="profileCityBadge"
+        class="px-3 py-1 rounded-full bg-white/20 text-sm"></span>
+    </div>
+  </div>
+        </div>
+
+        <div>
+          <button id="editProfileBtn"
+            class="bg-white text-purple-700 px-5 py-3 rounded-xl font-semibold hover:bg-gray-100 transition shadow-md">
+            <i class="fas fa-pen mr-2"></i>Edit Profile
+          </button>
+        </div>
+
+      </div>
+    </div>
+ff
+    <!-- Details Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- Personal Information -->
+      <div class="lg:col-span-2 bg-white rounded-2xl shadow-md border border-gray-100 p-6">
+        <div class="flex items-center justify-between mb-6">
+          <h3 class="text-xl font-bold text-gray-800">Personal Information</h3>
+          <span class="text-sm text-gray-400">Profile Details</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+          <div class="profile-field">
+            <p class="text-sm text-gray-500 mb-1">First Name</p>
+            <div class="bg-gray-50 rounded-xl px-4 py-3 font-medium text-gray-800" id="profileFirstName"></div>
+          </div>
+
+          <div class="profile-field">
+            <p class="text-sm text-gray-500 mb-1">Last Name</p>
+            <div class="bg-gray-50 rounded-xl px-4 py-3 font-medium text-gray-800" id="profileLastName"></div>
+          </div>
+
+          <div class="profile-field">
+            <p class="text-sm text-gray-500 mb-1">Date of Birth</p>
+            <div class="bg-gray-50 rounded-xl px-4 py-3 font-medium text-gray-800" id="profileDob"></div>
+          </div>
+
+          <div class="profile-field">
+            <p class="text-sm text-gray-500 mb-1">Age</p>
+            <div class="bg-gray-50 rounded-xl px-4 py-3 font-medium text-gray-800" id="profileAge"></div>
+          </div>
+
+          <div class="profile-field">
+            <p class="text-sm text-gray-500 mb-1">Gender</p>
+            <div class="bg-gray-50 rounded-xl px-4 py-3 font-medium text-gray-800" id="profileGender"></div>
+          </div>
+
+          <div class="profile-field">
+            <p class="text-sm text-gray-500 mb-1">Phone</p>
+            <div class="bg-gray-50 rounded-xl px-4 py-3 font-medium text-gray-800" id="profilePhone"></div>
+          </div>
+
+          <div class="profile-field">
+            <p class="text-sm text-gray-500 mb-1">City</p>
+            <div class="bg-gray-50 rounded-xl px-4 py-3 font-medium text-gray-800" id="profileCity"></div>
+          </div>
+
+          <div class="profile-field">
+            <p class="text-sm text-gray-500 mb-1">State</p>
+            <div class="bg-gray-50 rounded-xl px-4 py-3 font-medium text-gray-800" id="profileState"></div>
+          </div>
+
+          <div class="profile-field md:col-span-2">
+            <p class="text-sm text-gray-500 mb-1">Country</p>
+            <div class="bg-gray-50 rounded-xl px-4 py-3 font-medium text-gray-800" id="profileCountry"></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Side Info -->
+      <div class="space-y-6">
+        <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
+          <h3 class="text-lg font-bold text-gray-800 mb-4">Professional Info</h3>
+
+          <div class="space-y-4">
+            <div>
+              <p class="text-sm text-gray-500 mb-1">Profession</p>
+              <div class="bg-purple-50 text-purple-700 rounded-xl px-4 py-3 font-medium" id="profileProfession"></div>
+            </div>
+
+
+            <div>
+              <p class="text-sm text-gray-500 mb-1">Email</p>
+              <div class="bg-blue-50 text-blue-700 rounded-xl px-4 py-3 font-medium break-all" id="profileEmail"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
+          <h3 class="text-lg font-bold text-gray-800 mb-4">About Me</h3>
+          <div class="bg-gray-50 rounded-2xl p-4 text-gray-700 leading-relaxed min-h-[120px]" id="profileBio">
+            No bio added yet.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="editProfileModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+  <div class="bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+    
+    <div class="sticky top-0 bg-white border-b px-6 py-4 rounded-t-3xl flex justify-between items-center">
+      <div>
+        <h3 class="text-2xl font-bold text-gray-800">Edit Profile</h3>
+        <p class="text-sm text-gray-500">Update your personal information</p>
+      </div>
+      <button id="closeEditProfileModal" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+    </div>
+
+    <form id="editProfileForm" class="p-6 space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">First Name</label>
+          <input type="text" id="editFirstName" class="w-full border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500">
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Last Name</label>
+          <input type="text" id="editLastName" class="w-full border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Date of Birth</label>
+          <input type="date" id="editDob" class="w-full border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500">
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Age</label>
+          <input type="number" id="editAge" readonly class="w-full border rounded-xl px-4 py-3 bg-gray-100">
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Gender</label>
+          <select id="editGender" class="w-full border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500">
+            <option value="">Select gender</option>
+            <option value="Female">Female</option>
+            <option value="Male">Male</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Phone</label>
+          <input type="text" id="editPhone" class="w-full border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500">
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Profession</label>
+          <input type="text" id="editProfession" class="w-full border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">City</label>
+          <input type="text" id="editCity" class="w-full border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500">
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">State</label>
+          <input type="text" id="editState" class="w-full border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500">
+        </div>
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Country</label>
+          <input type="text" id="editCountry" class="w-full border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500">
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm text-gray-600 mb-1">Bio</label>
+        <textarea id="editBio" rows="4" class="w-full border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500"></textarea>
+      </div>
+
+      <div class="flex justify-end gap-3 pt-4 border-t">
+        <button type="button" id="cancelEditProfile" class="px-5 py-3 border rounded-xl text-gray-700 hover:bg-gray-50">
+          Cancel
+        </button>
+        <button type="submit" class="px-5 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-xl hover:from-purple-700 hover:to-blue-700 shadow-md">
+          Save Changes
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
                 <!-- SOCIAL MEDIA SECTION (Hidden by default) -->
                 <div id="socialMediaSection" class="section-content hidden">
                     <!-- Social media content will be loaded here -->
@@ -547,6 +761,7 @@ document.write(`<option value="${m}">${m}</option>`)
                             <button class="status-filter" data-status="completed">Completed</button>
                             <button class="status-filter" data-status="draft">Draft</button>
                             <button class="status-filter" data-status="cancelled">Cancelled</button>
+                            <button class="status-filter" data-status="pending">Pending</button>
                         </div>
                         <input type="hidden" id="editPackageId" value="">
                     </div>
@@ -1378,6 +1593,196 @@ document.write(`<option value="${m}">${m}</option>`)
     </div>
 </div>
 
+<script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+<script>
+  function hideAllSections() {
+    document.querySelectorAll('.section-content').forEach(section => {
+      section.classList.add('hidden');
+    });
+  }
+
+  async function loadProfile() {
+    const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+    if (!currentUser || !currentUser.email) return;
+
+    try {
+      const res = await fetch(`http://localhost:5000/api/user-profile?email=${currentUser.email}`);
+      const user = await res.json();
+
+      document.getElementById("profileFirstName").innerText = user.firstName || "";
+      document.getElementById("profileLastName").innerText = user.lastName || "";
+      document.getElementById("profileEmail").innerText = user.email || "";
+      document.getElementById("profileDob").innerText = user.dob || "";
+      document.getElementById("profileAge").innerText = user.age || "";
+      document.getElementById("profileGender").innerText = user.gender || "";
+      document.getElementById("profilePhone").innerText = user.phone || "";
+      document.getElementById("profileCity").innerText = user.city || "";
+      document.getElementById("profileState").innerText = user.state || "";
+      document.getElementById("profileCountry").innerText = user.country || "";
+      document.getElementById("profileProfession").innerText = user.profession || "";
+      document.getElementById("profileBio").innerText = user.bio || "";
+
+      document.getElementById("editFirstName").value = user.firstName || "";
+      document.getElementById("editLastName").value = user.lastName || "";
+      document.getElementById("editDob").value = user.dob || "";
+      document.getElementById("editAge").value = user.age || "";
+      document.getElementById("editGender").value = user.gender || "";
+      document.getElementById("editPhone").value = user.phone || "";
+      document.getElementById("editCity").value = user.city || "";
+      document.getElementById("editState").value = user.state || "";
+      document.getElementById("editCountry").value = user.country || "";
+      document.getElementById("editProfession").value = user.profession || "";
+      document.getElementById("editBio").value = user.bio || "";
+
+      
+
+       
+      // FULL NAME (username)
+       const fullName = `${user.firstName || ""} ${user.lastName || ""}`.trim();
+
+// Set Name
+document.getElementById("profileFullName").innerText =
+  fullName || user.name || "User";
+
+// Set Email
+document.getElementById("profileEmailTop").innerText =
+  user.email || "";
+
+// Set Profession
+document.getElementById("profileProfessionBadge").innerText =
+  user.profession || "No Profession";
+
+// Set City / Area
+document.getElementById("profileCityBadge").innerText =
+  user.city || "No City";
+
+// Avatar initials (VERY IMPORTANT)
+const initials = (
+  (user.firstName?.[0] || "") +
+  (user.lastName?.[0] || "")
+).toUpperCase();
+
+document.getElementById("profileAvatar").innerText =
+  initials || (user.email ? user.email[0].toUpperCase() : "U");
+
+    } catch (error) {
+      console.error("Error loading profile:", error);
+    }
+  }
+
+  function openProfileSection() {
+    hideAllSections();
+    document.getElementById("profileSection").classList.remove("hidden");
+    document.getElementById("sectionTitle").innerText = "My Profile";
+    loadProfile();
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    const profileLinks = [...document.querySelectorAll(".profile-menu a")];
+    const myProfileLink = profileLinks.find(link => link.textContent.includes("My Profile"));
+
+    if (myProfileLink) {
+      myProfileLink.addEventListener("click", function (e) {
+        e.preventDefault();
+        openProfileSection();
+      });
+    }
+
+    const editBtn = document.getElementById("editProfileBtn");
+    const editModal = document.getElementById("editProfileModal");
+    const closeModalBtn = document.getElementById("closeEditProfileModal");
+    const cancelBtn = document.getElementById("cancelEditProfile");
+
+    if (editBtn) {
+      editBtn.addEventListener("click", () => {
+        editModal.classList.remove("hidden");
+        editModal.classList.add("flex");
+      });
+    }
+
+    function closeEditModal() {
+      editModal.classList.add("hidden");
+      editModal.classList.remove("flex");
+    }
+
+    if (closeModalBtn) closeModalBtn.addEventListener("click", closeEditModal);
+    if (cancelBtn) cancelBtn.addEventListener("click", closeEditModal);
+
+    const editDob = document.getElementById("editDob");
+    const editAge = document.getElementById("editAge");
+
+    if (editDob) {
+      editDob.addEventListener("change", function () {
+        const dob = new Date(this.value);
+        const today = new Date();
+
+        let age = today.getFullYear() - dob.getFullYear();
+        const monthDiff = today.getMonth() - dob.getMonth();
+
+        if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+          age--;
+        }
+
+        editAge.value = age >= 0 ? age : "";
+      });
+    }
+
+    const editProfileForm = document.getElementById("editProfileForm");
+    if (editProfileForm) {
+      editProfileForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+
+        const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+        if (!currentUser || !currentUser.email) return;
+
+        const payload = {
+          email: currentUser.email,
+          firstName: document.getElementById("editFirstName").value.trim(),
+          lastName: document.getElementById("editLastName").value.trim(),
+          dob: document.getElementById("editDob").value,
+          age: document.getElementById("editAge").value,
+          gender: document.getElementById("editGender").value,
+          phone: document.getElementById("editPhone").value.trim(),
+          city: document.getElementById("editCity").value.trim(),
+          state: document.getElementById("editState").value.trim(),
+          country: document.getElementById("editCountry").value.trim(),
+          profession: document.getElementById("editProfession").value.trim(),
+          bio: document.getElementById("editBio").value.trim()
+        };
+
+        try {
+          const res = await fetch("http://localhost:5000/api/update-profile", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+
+          const data = await res.json();
+
+          if (data.status === "success") {
+            alert("Profile updated successfully!");
+
+            const updatedUser = {
+            ...currentUser,
+            ...payload,
+             name: `${payload.firstName} ${payload.lastName}`.trim()
+             };
+            localStorage.setItem("currentUser", JSON.stringify(updatedUser));
+
+            closeEditModal();
+            loadProfile();
+          } else {
+            alert(data.message || "Update failed");
+          }
+        } catch (error) {
+          console.error(error);
+          alert("Could not update profile");
+        }
+      });
+    }
+  });
+</script>
+ 
 
      <script src="pr-packages.js"></script>
      <script src="dashboard.js"></script>

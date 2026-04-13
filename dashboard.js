@@ -1,64 +1,129 @@
 // Dashboard JavaScript
 
-// Initialize dashboard when page loads
-document.addEventListener('DOMContentLoaded', function () {
-    // Load user data from localStorage
-    loadUserData();
+let latestLiveAccounts = [];
+let socialAccounts = [];
 
-    // Setup navigation
+// Initialize dashboard when page loads
+document.addEventListener('DOMContentLoaded', async function () {
+    loadUserData();
     setupNavigation();
 
     loadDashboardRevenue();
     initDashboardRevenueChart(7);
-    // Setup profile dropdown
+
     const currentUser = JSON.parse(localStorage.getItem("currentUser"));
-
     if (currentUser) {
-
         const nameEl = document.getElementById("dropdownUserName");
-
         if (nameEl) {
             nameEl.textContent = currentUser.name || currentUser.email;
         }
 
-
-
+        // Load social data once normally
+        await fetchLiveSocialAccounts();
     }
-    setProfileInitials();
-    
-    generateCreativeBoard();
-    
 
+    setProfileInitials();
+    generateCreativeBoard();
 
     document.getElementById("revenueRange")
-?.addEventListener("change", function () {
-    const days = Number(this.value);
-    initDashboardRevenueChart(days);
+        ?.addEventListener("change", function () {
+            const days = Number(this.value);
+            initDashboardRevenueChart(days);
+        });
 
-});
     setupProfileDropdown();
-
-    // Generate initial dashboard data
     generateDashboardData();
 
-
     const savedSection = localStorage.getItem('activeSection');
-
-if (savedSection) {
-    document.querySelector(`[data-section="${savedSection}"]`)?.click();
-}
-
+    if (savedSection) {
+        document.querySelector(`[data-section="${savedSection}"]`)?.click();
+    }
 });
 
-//====Revenue=====
+
+// ================= LIVE SOCIAL HELPERS =================
+
+// ================= LIVE SOCIAL HELPERS =================
+
+function updateFollowersFromAccounts(accounts) {
+    const totalFollowersEl = document.getElementById("totalFollowers");
+    if (!totalFollowersEl) return;
+
+    const total = (accounts || []).reduce((sum, acc) => {
+        return sum + (parseInt(acc.followers) || 0);
+    }, 0);
+
+    totalFollowersEl.textContent = formatFollowers(total);
+}
+
+function updateSocialAccountsState(accounts) {
+    socialAccounts = (accounts || []).map(acc => ({
+        platform: acc.platform,
+        icon:
+            acc.platform === "Instagram" ? "fab fa-instagram" :
+            acc.platform === "YouTube" ? "fab fa-youtube" :
+            acc.platform === "TikTok" ? "fab fa-tiktok" :
+            acc.platform === "Twitter" ? "fab fa-twitter" :
+            acc.platform === "Facebook" ? "fab fa-facebook" :
+            "fas fa-share-alt",
+        color:
+            acc.platform === "Instagram" ? "pink" :
+            acc.platform === "YouTube" ? "red" :
+            acc.platform === "TikTok" ? "black" :
+            "blue",
+        followers: formatFollowers(acc.followers),
+        growth: `${Number(acc.growth || 0) >= 0 ? '+' : ''}${formatFollowers(Math.abs(Number(acc.growth || 0)))}`,
+        posts: String(acc.posts || 0),
+        engagement: `${acc.engagementRate || 0}%`,
+        connected: true
+    }));
+}
+
+async function fetchLiveSocialAccounts() {
+    const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+    if (!currentUser) return [];
+
+    try {
+        const res = await fetch(
+            `http://localhost:5000/api/social/user?email=${encodeURIComponent(currentUser.email)}`
+        );
+
+        const data = await res.json();
+
+        if (data.status !== "success" || !Array.isArray(data.accounts)) {
+            latestLiveAccounts = [];
+            socialAccounts = [];
+            updateFollowersFromAccounts([]);
+            return [];
+        }
+
+        latestLiveAccounts = data.accounts;
+        updateFollowersFromAccounts(latestLiveAccounts);
+        updateSocialAccountsState(latestLiveAccounts);
+
+        return latestLiveAccounts;
+    } catch (err) {
+        console.error("Failed to fetch live social accounts:", err);
+        return [];
+    }
+}
+
+async function loadTotalFollowers() {
+    await fetchLiveSocialAccounts();
+}
+
+async function loadUserSocialAccounts(container) {
+    await fetchLiveSocialAccounts();
+    loadSocialMediaContent(container);
+}
+
+// ================= REVENUE =================
 
 async function loadDashboardRevenue() {
-
     const currentUser = JSON.parse(localStorage.getItem("currentUser"));
     if (!currentUser) return;
 
     try {
-
         const [pkgRes, revRes] = await Promise.all([
             fetch(`http://localhost:5000/api/packages?email=${currentUser.email}`),
             fetch(`http://localhost:5000/api/revenue?email=${currentUser.email}`)
@@ -67,16 +132,14 @@ async function loadDashboardRevenue() {
         const packages = await pkgRes.json();
         const revenues = await revRes.json();
 
-        calculateDashboardRevenue(packages, revenues);   // ✅ pass both
+        calculateDashboardRevenue(packages, revenues);
         calculateDashboardCampaigns(packages);
-
     } catch (err) {
         console.error("Dashboard revenue error:", err);
     }
 }
 
 function renderDashboardChart(data) {
-
     const container = document.getElementById("revenueChart");
     if (!container) return;
 
@@ -86,7 +149,6 @@ function renderDashboardChart(data) {
     const maxValue = Math.max(...values, 1);
 
     Object.entries(data).forEach(([label, value]) => {
-
         const height = (value / maxValue) * 150;
 
         const bar = document.createElement("div");
@@ -95,7 +157,6 @@ function renderDashboardChart(data) {
         bar.innerHTML = `
             <div class="w-6 bg-purple-600 rounded-t"
                  style="height:${height}px"></div>
-
             <span class="text-xs mt-2 text-gray-500">${label}</span>
         `;
 
@@ -112,7 +173,6 @@ function calculateDashboardRevenue(packages, revenues = []) {
 
     let totalReceivedThisMonth = 0;
 
-    // ===== COMPLETED PR PACKAGES RECEIVED THIS MONTH =====
     packages.forEach(pkg => {
         if (pkg.status?.toLowerCase() !== "completed") return;
         if (!pkg.endDate) return;
@@ -128,11 +188,9 @@ function calculateDashboardRevenue(packages, revenues = []) {
         }
     });
 
-    // ===== COMPLETED OTHER REVENUE RECEIVED THIS MONTH =====
     revenues.forEach(r => {
         if (r.status?.toLowerCase() !== "completed") return;
 
-        // Prefer endDate as received date, else fallback to startDate
         const receivedDateRaw = r.endDate || r.startDate;
         if (!receivedDateRaw) return;
 
@@ -153,7 +211,6 @@ function calculateDashboardRevenue(packages, revenues = []) {
 }
 
 function calculateDashboardCampaigns(packages) {
-
     const campaignEl = document.getElementById("activeCampaigns");
     const endingEl = document.getElementById("endingThisWeekText");
 
@@ -161,14 +218,12 @@ function calculateDashboardCampaigns(packages) {
 
     const now = new Date();
 
-    // ===== ACTIVE COUNT =====
     const activePackages = packages.filter(pkg =>
         pkg.status?.toLowerCase() === "active"
     );
 
     campaignEl.textContent = activePackages.length;
 
-    // ===== WEEK RANGE =====
     const startOfWeek = new Date(now);
     const day = now.getDay();
 
@@ -180,7 +235,6 @@ function calculateDashboardCampaigns(packages) {
     endOfWeek.setDate(startOfWeek.getDate() + 6);
     endOfWeek.setHours(23, 59, 59, 999);
 
-    // ===== ENDING THIS WEEK =====
     const endingThisWeek = activePackages.filter(pkg => {
         if (!pkg.endDate) return false;
 
@@ -195,16 +249,14 @@ function calculateDashboardCampaigns(packages) {
         return;
     }
 
-    // Show campaign names
     const names = endingThisWeek.map(pkg => pkg.title || pkg.brandName || "Campaign");
 
     endingEl.textContent =
         `${endingThisWeek.length} ending this week: ${names.join(", ")}`;
 }
 
+// ================= NAVIGATION =================
 
-
-// ===== NAVIGATION =====
 function setupNavigation() {
     const navItems = document.querySelectorAll('.nav-item');
     const sectionTitle = document.getElementById('sectionTitle');
@@ -247,13 +299,11 @@ function setupNavigation() {
             if (key !== 'dashboard') {
                 loadSectionContent(key);
             }
-            
         });
     });
 }
- 
-function setProfileInitials() {
 
+function setProfileInitials() {
     const user = JSON.parse(localStorage.getItem("currentUser"));
     if (!user) return;
 
@@ -275,8 +325,8 @@ function setProfileInitials() {
     initialsEl.textContent = initials.toUpperCase();
 }
 
+// ================= PROFILE DROPDOWN =================
 
-// ===== PROFILE DROPDOWN =====
 function setupProfileDropdown() {
     const dropdownBtn = document.querySelector('#profileDropdown button');
     const dropdownMenu = document.querySelector('.profile-menu');
@@ -286,7 +336,6 @@ function setupProfileDropdown() {
         dropdownMenu.classList.toggle('hidden');
     });
 
-    // Close dropdown when clicking elsewhere
     document.addEventListener('click', function () {
         dropdownMenu.classList.add('hidden');
     });
@@ -297,25 +346,19 @@ function setupProfileDropdown() {
 
     const logoutBtn = document.getElementById("logoutBtn");
 
-if (logoutBtn) {
-    logoutBtn.addEventListener("click", () => {
-
-        localStorage.removeItem("currentUser"); // clear session
-
-        window.location.href = "index.html"; // redirect
-
-    });
-}
-
+    if (logoutBtn) {
+        logoutBtn.addEventListener("click", () => {
+            localStorage.removeItem("currentUser");
+            window.location.href = "index.html";
+        });
+    }
 }
 
 async function initDashboardRevenueChart(range = 7) {
-
     const currentUser = JSON.parse(localStorage.getItem('currentUser'));
     if (!currentUser) return;
 
     try {
-
         const [revRes, pkgRes] = await Promise.all([
             fetch(`http://localhost:5000/api/revenue?email=${currentUser.email}`),
             fetch(`http://localhost:5000/api/packages?email=${currentUser.email}`)
@@ -330,95 +373,62 @@ async function initDashboardRevenueChart(range = 7) {
 
         let totals = {};
 
-        const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-        const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+        const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-        // Initialize structure
         if (range === 7) {
-
             days.forEach(day => totals[day] = 0);
-
         } else if (range === 30) {
-
-            totals = {
-                "W1":0,
-                "W2":0,
-                "W3":0,
-                "W4":0,
-                "W5":0
-            };
-
+            totals = { "W1": 0, "W2": 0, "W3": 0, "W4": 0, "W5": 0 };
         } else if (range === 90) {
-
             months.forEach(m => totals[m] = 0);
-
         }
 
-        // ===== OTHER REVENUE =====
         revenues.forEach(r => {
-
             if (!r.startDate) return;
 
             const d = new Date(r.startDate);
-
             if (d < startDate || d > today) return;
 
             let key;
 
             if (range === 7) {
-
                 key = days[d.getDay()];
-
             } else if (range === 30) {
-
-                const diffDays = Math.floor((today - d) / (1000*60*60*24));
+                const diffDays = Math.floor((today - d) / (1000 * 60 * 60 * 24));
                 const weekIndex = Math.floor(diffDays / 7) + 1;
                 key = `W${weekIndex}`;
-
             } else {
-
                 key = months[d.getMonth()];
-
             }
 
             if (totals[key] !== undefined) {
                 totals[key] += Number(r.amount) || 0;
             }
-
         });
 
-        // ===== PR PACKAGES =====
         packages.forEach(p => {
-
             if (p.status?.toLowerCase() !== "completed") return;
             if (!p.endDate) return;
 
             const d = new Date(p.endDate);
-
             if (d < startDate || d > today) return;
 
             let key;
 
             if (range === 7) {
-
                 key = days[d.getDay()];
-
             } else if (range === 30) {
-
-                const diffDays = Math.floor((today - d) / (1000*60*60*24));
+                const diffDays = Math.floor((today - d) / (1000 * 60 * 60 * 24));
                 const weekIndex = Math.floor(diffDays / 7) + 1;
                 key = `W${weekIndex}`;
-
             } else {
-
                 key = months[d.getMonth()];
-
             }
 
             if (totals[key] !== undefined) {
                 totals[key] += Number(p.totalValue) || 0;
             }
-
         });
 
         renderDashboardChart(totals);
@@ -428,149 +438,264 @@ async function initDashboardRevenueChart(range = 7) {
     }
 }
 
-
-
-    // Modify this in your existing dashboard.js
 async function loadUserData() {
     const currentUser = JSON.parse(localStorage.getItem('currentUser'));
     if (!currentUser) return;
-    
+
     try {
         const response = await fetch(`http://localhost:5000/api/user-profile?email=${currentUser.email}`);
         const user = await response.json();
         document.getElementById('userName').textContent = user.name;
-        // Update trust score if you have a span for it
     } catch (error) {
         console.error("Failed to fetch user data:", error);
     }
 }
 
-// ===== GENERATE DASHBOARD DATA =====
+// ================= DASHBOARD DATA =================
+
 function generateDashboardData() {
     generatePlatformDistribution();
     generateCreativeBoard();
     generateCalendar();
-    
 }
 
 async function loadRevenueChart() {
-
     try {
+        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        if (!currentUser) return;
 
-        const res = await fetch(`${API_BASE}/packages?email=${currentUser.email}`);
+        const res = await fetch(`http://localhost:5000/api/packages?email=${currentUser.email}`);
         const data = await res.json();
-
         currentPackages = data || [];
-
-       
-
     } catch (err) {
         console.error("Failed to load packages:", err);
     }
-
 }
 
-function generatePlatformDistribution() {
-    const container = document.getElementById('platformDistribution');
-    const platforms = [
-        { name: 'Instagram', percentage: 45, color: 'from-pink-500 to-purple-500' },
-        { name: 'YouTube', percentage: 30, color: 'from-red-500 to-red-700' },
-        { name: 'TikTok', percentage: 15, color: 'from-black to-gray-700' },
-        { name: 'Twitter', percentage: 10, color: 'from-blue-400 to-blue-600' }
-    ];
+async function generatePlatformDistribution() {
+    const container = document.getElementById("platformDistribution");
+    if (!container) return;
 
-    container.innerHTML = '';
+    const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+    if (!currentUser) return;
 
-    platforms.forEach(platform => {
-        const item = document.createElement('div');
-        item.className = 'flex items-center justify-between';
-        item.innerHTML = `
-            <div class="flex items-center">
-                <div class="w-3 h-3 rounded-full bg-gradient-to-r ${platform.color} mr-3"></div>
-                <span class="text-gray-700">${platform.name}</span>
+    try {
+        const [pkgRes, revRes] = await Promise.all([
+            fetch(`http://localhost:5000/api/packages?email=${currentUser.email}`),
+            fetch(`http://localhost:5000/api/revenue?email=${currentUser.email}`)
+        ]);
+
+        const packages = await pkgRes.json();
+        const revenues = await revRes.json();
+
+        const platformTotals = {};
+
+        // 1) PR Packages -> only completed = revenue received
+        packages.forEach(pkg => {
+            if ((pkg.status || "").toLowerCase() !== "completed") return;
+
+            const platform = (pkg.platform || "Other").trim();
+            const value = parseFloat(pkg.totalValue) || 0;
+
+            if (!platformTotals[platform]) {
+                platformTotals[platform] = 0;
+            }
+
+            platformTotals[platform] += value;
+        });
+
+        // 2) Other Revenue -> only completed = revenue received
+        revenues.forEach(item => {
+            if ((item.status || "").toLowerCase() !== "completed") return;
+
+            const platform = (item.platform || "Other").trim();
+            const amount = parseFloat(item.amount) || 0;
+
+            if (!platformTotals[platform]) {
+                platformTotals[platform] = 0;
+            }
+
+            platformTotals[platform] += amount;
+        });
+
+        const totalReceived = Object.values(platformTotals).reduce((sum, value) => sum + value, 0);
+
+        container.innerHTML = "";
+
+        if (totalReceived === 0) {
+            container.innerHTML = `
+                <p class="text-sm text-gray-400">No received revenue data available</p>
+            `;
+            return;
+        }
+
+        const colorMap = {
+            Instagram: "from-pink-500 to-rose-500",
+            YouTube: "from-red-500 to-orange-500",
+            TikTok: "from-gray-800 to-gray-900",
+            Twitter: "from-blue-400 to-blue-600",
+            Facebook: "from-blue-600 to-cyan-600",
+            Other: "from-green-500 to-emerald-600"
+        };
+
+        const platformDisplayMap = {
+    instagram: { name: "Instagram", icon: "fab fa-instagram", color: "from-pink-500 to-rose-500" },
+    youtube: { name: "YouTube", icon: "fab fa-youtube", color: "from-red-500 to-orange-500" },
+    tiktok: { name: "TikTok", icon: "fab fa-tiktok", color: "from-gray-800 to-gray-900" },
+    twitter: { name: "Twitter", icon: "fab fa-twitter", color: "from-blue-400 to-blue-600" },
+    facebook: { name: "Facebook", icon: "fab fa-facebook", color: "from-blue-600 to-cyan-600" },
+    other: { name: "Other", icon: "fas fa-coins", color: "from-green-500 to-emerald-600" }
+};
+
+        const sortedPlatforms = Object.entries(platformTotals)
+            .sort((a, b) => b[1] - a[1]);
+
+       sortedPlatforms.forEach(([platform, amount]) => {
+
+    const key = platform.toLowerCase();
+    const config = platformDisplayMap[key] || platformDisplayMap["other"];
+
+    const percentage = ((amount / totalReceived) * 100).toFixed(1);
+
+    const item = document.createElement("div");
+    item.className = "flex items-center justify-between";
+
+    item.innerHTML = `
+        <div class="flex items-center">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-r ${config.color} flex items-center justify-center mr-3">
+                <i class="${config.icon} text-white text-sm"></i>
             </div>
-            <div class="flex items-center">
-                <div class="w-32 bg-gray-200 rounded-full h-2 mr-3">
-                    <div class="bg-gradient-to-r ${platform.color} h-2 rounded-full" style="width: ${platform.percentage}%"></div>
-                </div>
-                <span class="font-medium">${platform.percentage}%</span>
+
+            <div>
+                <span class="text-gray-800 font-medium">${config.name}</span>
+                <p class="text-xs text-gray-500">₹${amount.toLocaleString("en-IN")}</p>
             </div>
+        </div>
+
+        <div class="flex items-center">
+            <div class="w-32 bg-gray-200 rounded-full h-2 mr-3 overflow-hidden">
+                <div class="bg-gradient-to-r ${config.color} h-2 rounded-full" style="width: ${percentage}%"></div>
+            </div>
+            <span class="font-medium w-14 text-right">${percentage}%</span>
+        </div>
+    `;
+
+    container.appendChild(item);
+});
+
+    } catch (err) {
+        console.error("Platform distribution error:", err);
+        container.innerHTML = `
+            <p class="text-sm text-red-400">Failed to load platform revenue</p>
         `;
-        container.appendChild(item);
-    });
+    }
 }
 
-// ===== OPEN MODAL =====
+// ================= CONTENT MODAL =================
+
 document.getElementById("addContentBtn").onclick = function () {
     const modal = document.getElementById("contentModal");
     modal.classList.remove("hidden");
     modal.classList.add("flex");
 };
 
-// ===== CLOSE MODAL =====
 function closeContentModal() {
     const modal = document.getElementById("contentModal");
     modal.classList.add("hidden");
     modal.classList.remove("flex");
 }
 
-// ===== GENERATE CREATIVE BOARD =====
-function generateCreativeBoard(){
+// ================= CREATIVE BOARD =================
 
-    const board = document.getElementById('creativeBoard');
+function getCurrentUserEmail() {
+    const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+    return currentUser?.email || null;
+}
 
-    const items =
-        JSON.parse(localStorage.getItem("creativeBoardItems")) || [];
+function getCreativeBoardKey() {
+    const email = getCurrentUserEmail();
+    return email ? `creativeBoardItems_${email}` : "creativeBoardItems_guest";
+}
+
+function getCalendarEventsKey() {
+    const email = getCurrentUserEmail();
+    return email ? `calendarEvents_${email}` : "calendarEvents_guest";
+}
+
+function getCreativeBoardItems() {
+    return JSON.parse(localStorage.getItem(getCreativeBoardKey())) || [];
+}
+
+function setCreativeBoardItems(items) {
+    localStorage.setItem(getCreativeBoardKey(), JSON.stringify(items));
+}
+
+function getCalendarEvents() {
+    return JSON.parse(localStorage.getItem(getCalendarEventsKey())) || {};
+}
+
+function setCalendarEvents(eventsObj) {
+    localStorage.setItem(getCalendarEventsKey(), JSON.stringify(eventsObj));
+}
+
+function generateCreativeBoard() {
+    const board = document.getElementById("creativeBoard");
+    if (!board) return;
+
+    const items = getCreativeBoardItems();
 
     board.innerHTML = "";
 
     const statusColors = {
-        Scheduled:'bg-blue-100 text-blue-800',
-        Editing:'bg-yellow-100 text-yellow-800',
-        Draft:'bg-gray-100 text-gray-800',
-        Published:'bg-green-100 text-green-800'
+        Scheduled: "bg-blue-100 text-blue-800",
+        Editing: "bg-yellow-100 text-yellow-800",
+        Draft: "bg-gray-100 text-gray-800",
+        Published: "bg-green-100 text-green-800"
     };
 
-    items.forEach(item => {
+    if (items.length === 0) {
+        board.innerHTML = `<p class="text-gray-400 text-sm">No content added yet</p>`;
+        return;
+    }
 
+    items.forEach(item => {
         const displayDate = formatContentDate(item.date);
 
         const div = document.createElement("div");
-
-        div.className =
-        "flex items-center justify-between p-4 border rounded-xl hover:bg-gray-50";
+        div.className = "flex items-center justify-between p-4 border rounded-xl hover:bg-gray-50";
 
         div.innerHTML = `
-        <div class="flex items-center">
-
-            <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-purple-100 to-blue-100 flex items-center justify-center mr-4">
-                <i class="fab fa-${item.platform.toLowerCase()} text-purple-600"></i>
+            <div class="flex items-center">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-purple-100 to-blue-100 flex items-center justify-center mr-4">
+                    <i class="fab fa-${item.platform.toLowerCase()} text-purple-600"></i>
+                </div>
+                <div>
+                    <h4 class="font-medium">${item.title}</h4>
+                    <p class="text-sm text-gray-500">${displayDate}</p>
+                </div>
             </div>
 
-            <div>
-                <h4 class="font-medium">${item.title}</h4>
-                <p class="text-sm text-gray-500">${displayDate}</p>
-            </div>
-
-        </div>
-
-        <span class="px-3 py-1 rounded-full text-xs font-medium ${statusColors[item.status]}">
-            ${item.status}
-        </span>
+            <span class="px-3 py-1 rounded-full text-xs font-medium ${statusColors[item.status]}">
+                ${item.status}
+            </span>
         `;
 
         board.appendChild(div);
     });
 }
 
-function saveContent(){
-
-    const title = document.getElementById("contentTitle").value;
+function saveContent() {
+    const title = document.getElementById("contentTitle").value.trim();
     const platform = document.getElementById("contentPlatform").value;
     const status = document.getElementById("contentStatus").value;
     const date = document.getElementById("contentDate").value;
 
-    let items = JSON.parse(localStorage.getItem("creativeBoardItems")) || [];
+    if (!title || !date) {
+        alert("Please fill all fields");
+        return;
+    }
+
+    let items = getCreativeBoardItems();
 
     items.push({
         id: Date.now(),
@@ -580,52 +705,52 @@ function saveContent(){
         date
     });
 
-    localStorage.setItem("creativeBoardItems", JSON.stringify(items));
+    setCreativeBoardItems(items);
 
     generateCreativeBoard();
-
-    closeContentModal();   // close modal
+    closeContentModal();
 
     document.getElementById("contentTitle").value = "";
     document.getElementById("contentDate").value = "";
 }
-function formatContentDate(dateString){
-
-    if(!dateString) return "";
+function formatContentDate(dateString) {
+    if (!dateString) return "";
 
     const today = new Date();
     const contentDate = new Date(dateString);
 
-    today.setHours(0,0,0,0);
-    contentDate.setHours(0,0,0,0);
+    today.setHours(0, 0, 0, 0);
+    contentDate.setHours(0, 0, 0, 0);
 
-    const diff = (contentDate - today) / (1000*60*60*24);
+    const diff = (contentDate - today) / (1000 * 60 * 60 * 24);
 
-    if(diff === 0) return "Today";
-    if(diff === 1) return "Tomorrow";
-    if(diff <= 7 && diff > 1) return "This week";
-    if(diff <= 14) return "Next week";
+    if (diff === 0) return "Today";
+    if (diff === 1) return "Tomorrow";
+    if (diff <= 7 && diff > 1) return "This week";
+    if (diff <= 14) return "Next week";
 
     return contentDate.toLocaleDateString();
 }
-function deleteContent(id){
 
-    let items =
-        JSON.parse(localStorage.getItem("creativeBoardItems")) || [];
+function deleteContent(id) {
+    let items = getCreativeBoardItems();
 
     items = items.filter(i => i.id !== id);
 
-    localStorage.setItem("creativeBoardItems", JSON.stringify(items));
-
+    setCreativeBoardItems(items);
     generateCreativeBoard();
 }
+
 generateCreativeBoard();
 
+// ================= CALENDAR =================
+
 let currentDate = new Date();
-let events = JSON.parse(localStorage.getItem("calendarEvents")) || {}; // store events
+let events = getCalendarEvents();
 let selectedDay = null;
 
 function generateCalendar() {
+    events = getCalendarEvents();
 
     const calendar = document.getElementById("calendarView");
     const monthYear = document.getElementById("monthYear");
@@ -639,8 +764,8 @@ function generateCalendar() {
     const lastDate = new Date(year, month + 1, 0).getDate();
 
     const monthNames = [
-        "January","February","March","April","May","June",
-        "July","August","September","October","November","December"
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
     ];
 
     monthYear.innerText = `${monthNames[month]} ${year}`;
@@ -654,19 +779,17 @@ function generateCalendar() {
 
     html += `<div class="grid grid-cols-7 gap-2">`;
 
-    // empty boxes before month starts
     for (let i = 0; i < firstDay; i++) {
         html += `<div></div>`;
     }
 
     for (let day = 1; day <= lastDate; day++) {
-
         const isToday =
             day === today.getDate() &&
             month === today.getMonth() &&
             year === today.getFullYear();
 
-        const dateKey = `${year}-${month+1}-${day}`;
+        const dateKey = `${year}-${month + 1}-${day}`;
         const hasEvent = events[dateKey];
 
         html += `
@@ -675,9 +798,7 @@ function generateCalendar() {
         ${isToday ? "bg-purple-600 text-white" : "hover:bg-gray-100"}">
 
             ${day}
-
-          ${hasEvent ? `<div class="w-2 h-2 bg-purple-600 rounded-full absolute bottom-1"></div>` : ''}
-
+            ${hasEvent ? `<div class="w-2 h-2 bg-purple-600 rounded-full absolute bottom-1"></div>` : ''}
         </div>`;
     }
 
@@ -687,115 +808,109 @@ function generateCalendar() {
     showMonthEvents();
 }
 
-function showMonthEvents(){
+function showMonthEvents() {
+    events = getCalendarEvents();
 
     const container = document.getElementById("monthEvents");
+    if (!container) return;
+
     container.innerHTML = "<h3 class='font-semibold mb-2'>Events</h3>";
 
     const year = currentDate.getFullYear();
-    const month = currentDate.getMonth()+1;
+    const month = currentDate.getMonth() + 1;
 
     let found = false;
 
-    for(let date in events){
+    for (let date in events) {
+        const [y, m, d] = date.split("-").map(Number);
 
-        const [y,m,d] = date.split("-");
-
-        if(parseInt(y)==year && parseInt(m)==month){
-
+        if (y === year && m === month) {
             found = true;
 
             events[date].forEach(event => {
-
                 container.innerHTML += `
-                <div class="flex justify-between py-1">
-                    <span>🟣 ${d} - ${event.title}</span>
-                    <span class="text-purple-600">${event.time}</span>
-                </div>
+                    <div class="flex justify-between py-1">
+                        <span>🟣 ${d} - ${event.title}</span>
+                        <span class="text-purple-600">${event.time}</span>
+                    </div>
                 `;
-
             });
-
         }
-
     }
 
-    if(!found){
+    if (!found) {
         container.innerHTML += `<div class="text-gray-400">No events this month</div>`;
     }
 }
-function addEvent(day){
+
+function addEvent(day) {
     selectedDay = day;
 
     const modal = document.getElementById("eventModal");
     modal.classList.remove("hidden");
+    modal.classList.add("flex");
 }
-function closeModal(){
-    document.getElementById("eventModal").classList.add("hidden");
+function closeModal() {
+    const modal = document.getElementById("eventModal");
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
 }
 
-function saveEvent(){
-
-    const title = document.getElementById("eventTitle").value;
+function saveEvent() {
+    const title = document.getElementById("eventTitle").value.trim();
     const hour = document.getElementById("eventHour").value;
     const minute = document.getElementById("eventMinute").value;
     const period = document.getElementById("eventPeriod").value;
 
-    if(!title || !hour || !minute){
-    alert("Please fill all fields");
-    return;
-}
+    if (!title || !hour || !minute) {
+        alert("Please fill all fields");
+        return;
+    }
 
-const time = `${hour}:${minute} ${period}`;
+    const time = `${hour}:${minute} ${period}`;
 
     const year = currentDate.getFullYear();
-    const month = currentDate.getMonth()+1;
+    const month = currentDate.getMonth() + 1;
 
     const dateKey = `${year}-${month}-${selectedDay}`;
 
-    if(!events[dateKey]){
+    events = getCalendarEvents();
+
+    if (!events[dateKey]) {
         events[dateKey] = [];
     }
 
     events[dateKey].push({
-    title: title,
-    time: time
-});
+        title: title,
+        time: time
+    });
 
-localStorage.setItem("calendarEvents", JSON.stringify(events));
+    setCalendarEvents(events);
 
     closeModal();
 
-    document.getElementById("eventTitle").value="";
-    document.getElementById("eventTitle").value="";
-document.getElementById("eventHour").value="";
-document.getElementById("eventMinute").value="";
-document.getElementById("eventPeriod").value="AM";
+    document.getElementById("eventTitle").value = "";
+    document.getElementById("eventHour").value = "";
+    document.getElementById("eventMinute").value = "";
+    document.getElementById("eventPeriod").value = "AM";
 
     generateCalendar();
     showMonthEvents();
-  
 }
 
-
-function nextMonth(){
-    currentDate.setMonth(currentDate.getMonth()+1);
+function nextMonth() {
+    currentDate.setMonth(currentDate.getMonth() + 1);
     generateCalendar();
 }
 
-function prevMonth(){
-    currentDate.setMonth(currentDate.getMonth()-1);
+function prevMonth() {
+    currentDate.setMonth(currentDate.getMonth() - 1);
     generateCalendar();
 }
 
 generateCalendar();
 
-
-
-// ===== LOAD SECTION CONTENT =====
-
-// new accounts will go here
-let socialAccounts = [];
+// ================= SOCIAL MEDIA =================
 
 function loadSocialMediaContent(container) {
     container.innerHTML = `
@@ -804,48 +919,45 @@ function loadSocialMediaContent(container) {
             <p class="text-gray-600">Connect and manage your platforms</p>
         </div>
 
-        <!-- FORM -->
         <div class="bg-white rounded-2xl shadow-md p-6 border border-gray-100 mb-6">
             <h3 class="text-lg font-semibold mb-4">Add Platform</h3>
 
-           <form id="platformForm" class="grid grid-cols-1 md:grid-cols-4 gap-4">
-    
-    <select id="platformName" class="border p-2 rounded-lg" required>
-        <option value="">Select Platform</option>
-        <option value="Instagram">Instagram</option>
-        <option value="YouTube">YouTube</option>
-        <option value="TikTok">TikTok</option>
-        <option value="Twitter">Twitter</option>
-        <option value="Facebook">Facebook</option>
-    </select>
+            <form id="platformForm" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <select id="platformName" class="border p-2 rounded-lg" required>
+                    <option value="">Select Platform</option>
+                    <option value="Instagram">Instagram</option>
+                    <option value="YouTube">YouTube</option>
+                    <option value="TikTok">TikTok</option>
+                    <option value="Twitter">Twitter</option>
+                    <option value="Facebook">Facebook</option>
+                </select>
 
-    <input 
-        type="text" 
-        id="apiKey" 
-        placeholder="Enter Your API Key"
-        class="border p-2 rounded-lg"
-        required
-    />
+                <input 
+                    type="text" 
+                    id="apiKey" 
+                    placeholder="Enter Your API Key"
+                    class="border p-2 rounded-lg"
+                    required
+                />
 
-    <input 
-        type="text" 
-        id="platformIdentifier" 
-        placeholder="@channelname or channel ID"
-        class="border p-2 rounded-lg"
-        required
-    />
+                <input 
+                    type="text" 
+                    id="platformIdentifier" 
+                    placeholder="@channelname or channel ID"
+                    class="border p-2 rounded-lg"
+                    required
+                />
 
-    <button 
-        type="submit"
-        class="bg-blue-600 text-white rounded-lg px-4 py-2 hover:bg-blue-700"
-    >
-        Connect
-    </button>
-</form>
+                <button 
+                    type="submit"
+                    class="bg-blue-600 text-white rounded-lg px-4 py-2 hover:bg-blue-700"
+                >
+                    Connect
+                </button>
+            </form>
             <p id="formMessage" class="text-sm mt-2"></p>
         </div>
 
-        <!-- ACCOUNTS -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="accountsContainer">
             ${socialAccounts.map(acc => generateSocialAccountCard(
                 acc.platform,
@@ -910,12 +1022,12 @@ function attachFormHandler(container) {
             }
 
             message.textContent = "Connected successfully!";
-            message.className = "text-green-500";
+message.className = "text-green-500";
 
-            form.reset();
+form.reset();
 
-            // reload accounts from backend
-            await loadUserSocialAccounts(container);
+await fetchLiveSocialAccounts();
+loadSocialMediaContent(container);
 
         } catch (err) {
             console.error(err);
@@ -975,65 +1087,19 @@ function generateSocialAccountCard(
     `;
 }
 
-async function loadUserSocialAccounts(container) {
-    const currentUser = JSON.parse(localStorage.getItem("currentUser"));
-    if (!currentUser) return;
-
-    try {
-        const response = await fetch(
-            `http://localhost:5000/api/social/user?email=${encodeURIComponent(currentUser.email)}`
-        );
-
-        const data = await response.json();
-
-        if (data.status !== "success") {
-            socialAccounts = [];
-            loadSocialMediaContent(container);
-            return;
-        }
-
-        socialAccounts = (data.accounts || []).map(acc => ({
-            platform: acc.platform,
-            icon:
-                acc.platform === "Instagram" ? "fab fa-instagram" :
-                acc.platform === "YouTube" ? "fab fa-youtube" :
-                acc.platform === "TikTok" ? "fab fa-tiktok" :
-                acc.platform === "Twitter" ? "fab fa-twitter" :
-                acc.platform === "Facebook" ? "fab fa-facebook" :
-                "fas fa-share-alt",
-            color:
-                acc.platform === "Instagram" ? "pink" :
-                acc.platform === "YouTube" ? "red" :
-                acc.platform === "TikTok" ? "black" :
-                "blue",
-            followers: formatFollowers(acc.followers),
-            growth: `${acc.growth >= 0 ? '+' : ''}${formatFollowers(Math.abs(acc.growth || 0))}`,
-            posts: String(acc.posts || 0),
-            engagement: `${acc.engagementRate || 0}%`,
-            connected: true
-        }));
-
-        loadSocialMediaContent(container);
-    } catch (err) {
-        console.error("Load social accounts error:", err);
-    }
-}
-
 function formatFollowers(value) {
     value = Number(value || 0);
-    if (value >= 1000000) return (value / 1000000).toFixed(1) + "M";
-    if (value >= 1000) return (value / 1000).toFixed(1) + "K";
+    if (value >= 1000000) return (value / 1000000).toFixed(1).replace(".0", "") + "M";
+    if (value >= 1000) return (value / 1000).toFixed(1).replace(".0", "") + "K";
     return String(value);
 }
 
-
-// Helper functions
 function formatDate(dateString) {
     if (!dateString) return 'N/A';
     return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-
+// ================= SETTINGS =================
 
 function loadSettingsContent(container) {
     container.innerHTML = `
@@ -1049,7 +1115,8 @@ function loadSettingsContent(container) {
     `;
 }
 
-// Add CSS for the sidebar navigation
+// ================= STYLES =================
+
 const style = document.createElement('style');
 style.textContent = `
     .nav-item {
@@ -1083,7 +1150,6 @@ style.textContent = `
         animation: fadeIn 0.2s ease;
     }
     
-    /* PR Packages Status Filters */
     .status-filter {
         padding: 8px 16px;
         border-radius: 20px;
@@ -1113,6 +1179,8 @@ style.textContent = `
 `;
 document.head.appendChild(style);
 
+// ================= SECTION LOADER =================
+
 function loadSectionContent(key) {
     console.log("Switching to section:", key);
 
@@ -1123,34 +1191,33 @@ function loadSectionContent(key) {
     }
 
     if (key === 'revenue') {
-    if (typeof loadRevenueData === 'function') {
-        loadRevenueData();
-    }
+        if (typeof loadRevenueData === 'function') {
+            loadRevenueData();
+        }
 
-    if (typeof generateRevenueChart === 'function') {
-        generateRevenueChart();   // chart only for revenue page
+        if (typeof generateRevenueChart === 'function') {
+            generateRevenueChart();
+        }
     }
-}
 
     if (key === 'social-media') {
-    const container = document.getElementById('socialMediaSection');
-    const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+        const container = document.getElementById('socialMediaSection');
+        const currentUser = JSON.parse(localStorage.getItem("currentUser"));
 
-    if (!currentUser || !container) return;
+        if (!currentUser || !container) return;
 
-    if (currentUser.email === "demo@influencehub.com") {
-        loadSocialMedia();
-        startSocialMediaAutoRefresh();
-    } else {
-        loadUserSocialAccounts(container);
+        if (currentUser.email === "demo@influencehub.com") {
+            loadSocialMedia();
+            startSocialMediaAutoRefresh();
+        } else {
+            loadUserSocialAccounts(container);
+        }
     }
-}
-
 
     if (key === 'analytics') {
-    const container = document.getElementById('analyticsSection');
-    if (container) loadAnalyticsContent(container);
-}
+        const container = document.getElementById('analyticsSection');
+        if (container) loadAnalyticsContent(container);
+    }
 
     if (key === 'settings') {
         const container = document.getElementById('settingsSection');

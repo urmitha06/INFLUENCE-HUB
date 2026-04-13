@@ -31,9 +31,6 @@ function isPRActive() {
 }
 
 async function loadPRPackages() {
-
-    // if (!isPRActive()) return;   // ⭐ IMPORTANT
-
     const currentUser = JSON.parse(localStorage.getItem('currentUser'));
     if (!currentUser) return;
 
@@ -41,53 +38,84 @@ async function loadPRPackages() {
         const response = await fetch(
             `http://localhost:5000/api/packages?email=${currentUser.email}`
         );
+
         currentPackages = await response.json();
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const updates = [];
+
+        currentPackages.forEach(pkg => {
+            if (!pkg.endDate) return;
+
+            const end = new Date(pkg.endDate);
+            end.setHours(0, 0, 0, 0);
+
+            const isExpired = end < today;
+            if (!isExpired) return;
+
+            const deliverables = Array.isArray(pkg.deliverables) ? pkg.deliverables : [];
+
+            const hasPendingDeliverable = deliverables.some(
+                d => (d.status || '').toLowerCase() === 'pending'
+            );
+
+            const allCompleted =
+                deliverables.length > 0 &&
+                deliverables.every(
+                    d => (d.status || '').toLowerCase() === 'completed'
+                );
+
+            let newStatus = (pkg.status || '').toLowerCase();
+
+            if (deliverables.length === 0) {
+                newStatus = 'pending';
+            } else if (hasPendingDeliverable) {
+                newStatus = 'pending';
+            } else if (allCompleted) {
+                newStatus = 'completed';
+            }
+
+            if (newStatus !== (pkg.status || '').toLowerCase()) {
+                pkg.status = newStatus;
+
+                updates.push(
+                    fetch('http://localhost:5000/api/packages', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(pkg)
+                    })
+                );
+            }
+        });
+
+        if (updates.length) {
+            await Promise.all(updates);
+        }
+
         renderPackages();
-        updateDropdownStats(currentPackages);
 
         if (typeof generateRevenueChart === "function") {
-        generateRevenueChart();
-    }
+            generateRevenueChart();
+        }
     } catch (error) {
         console.error("Fetch error:", error);
     }
 }
 
-
-async function renderPackages() {
+function renderPackages() {
     const packagesGrid = document.getElementById('prPackagesGrid');
     const emptyState = document.getElementById('emptyPackagesState');
 
     if (!packagesGrid) return;
-
-    const today = new Date();
-
-    // 🔥 AUTO UPDATE COMPLETED STATUS + SAVE TO DB
-    for (const pkg of currentPackages) {
-
-        if (pkg.endDate) {
-            const end = new Date(pkg.endDate);
-
-            if (end < today && pkg.status.toLowerCase() !== "completed") {
-
-                pkg.status = "completed";
-
-                // 🔥 Update backend
-                await fetch('http://localhost:5000/api/packages', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(pkg)
-                });
-            }
-        }
-    }
 
     packagesGrid.innerHTML = '';
 
     const filtered = activeFilter === 'all'
         ? currentPackages
         : currentPackages.filter(pkg =>
-            pkg.status.toLowerCase() === activeFilter.toLowerCase()
+            (pkg.status || '').toLowerCase() === activeFilter.toLowerCase()
         );
 
     if (filtered.length === 0) {
@@ -100,7 +128,7 @@ async function renderPackages() {
     }
 
     updatePackageStats(currentPackages);
-    updateDropdownStats(currentPackages); 
+    updateDropdownStats(currentPackages);
 }
 
 
@@ -112,19 +140,17 @@ function setupPRPackageListeners() {
     const closeBtn = document.getElementById('closeModalBtn');
     const cancelBtn = document.getElementById('cancelFormBtn');
     const saveBtn = document.getElementById('savePackageBtn');
-   if (saveBtn) saveBtn.addEventListener('click', savePRPackage);
+   if (saveBtn) saveBtn.onclick = savePRPackage;
 
 
-    if (addBtn) addBtn.addEventListener('click', () => openPackageModal(null));
-    if (addFirstBtn) addFirstBtn.addEventListener('click', () => openPackageModal(null));
-
-    // 3. ATTACH CLOSE EVENTS
-    if (closeBtn) closeBtn.addEventListener('click', () => {
-        document.getElementById('prPackageModal').classList.add('hidden');
-    });
-    if (cancelBtn) cancelBtn.addEventListener('click', () => {
-        document.getElementById('prPackageModal').classList.add('hidden');
-    });
+    if (addBtn) addBtn.onclick = () => openPackageModal(null);
+if (addFirstBtn) addFirstBtn.onclick = () => openPackageModal(null);
+if (closeBtn) closeBtn.onclick = () => {
+    document.getElementById('prPackageModal').classList.add('hidden');
+};
+if (cancelBtn) cancelBtn.onclick = () => {
+    document.getElementById('prPackageModal').classList.add('hidden');
+};
 
     const prForm = document.getElementById('prPackageForm');
 
@@ -166,6 +192,36 @@ function updateDropdownStats(packages) {
 
 // ===== ACTIONS: SAVE & EDIT =====
 
+function addDeliverableField() {
+    const container = document.getElementById('deliverablesContainer');
+
+    const div = document.createElement('div');
+    div.className = "grid grid-cols-3 gap-3 mt-3 items-center";
+
+    div.innerHTML = `
+        <select class="deliverable-count border rounded px-3 py-2 w-full">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+        </select>
+
+        <select class="deliverable-type border rounded px-3 py-2 w-full">
+            <option value="Reel">Reel</option>
+            <option value="Post">Post</option>
+            <option value="Story">Story</option>
+            <option value="Short">Short</option>
+        </select>
+
+        <select class="deliverable-status border rounded px-3 py-2 w-full">
+            <option value="pending">Pending</option>
+            <option value="completed">Completed</option>
+        </select>
+    `;
+
+    container.appendChild(div);
+}
 async function savePRPackage(e) {
     const activeSection = document.querySelector('.nav-item.active')?.getAttribute('data-section');
 if (activeSection) {
@@ -183,13 +239,20 @@ if (activeSection) {
     const isEdit = editIdInput && editIdInput.value !== "";
 
     const deliverables = [];
-    document.querySelectorAll('.deliverable-item').forEach(item => {
-        const name = item.querySelector('input[type="text"]').value;
-        const dueDate = item.querySelector('input[type="date"]').value;
-        const status = item.querySelector('select').value;
-        if (name) deliverables.push({ name, dueDate, status });
-    });
 
+document.querySelectorAll('#deliverablesContainer > div').forEach(row => {
+    const count = row.querySelector('.deliverable-count')?.value;
+    const type = row.querySelector('.deliverable-type')?.value;
+    const status = row.querySelector('.deliverable-status')?.value;
+
+    if (type) {
+        deliverables.push({
+            count: Number(count),
+            type,
+            status
+        });
+    }
+});
     const pkgData = {
         id: isEdit ? editIdInput.value : `pkg_${Date.now()}`,
         userEmail: currentUser.email,
@@ -219,15 +282,8 @@ if (activeSection) {
 
     const activeSection = document.querySelector('.nav-item.active')?.getAttribute('data-section');
 
-    await loadPRPackages();
-closePackageModal();
-
-const savedSection = localStorage.getItem('activeSection');
-
-if (savedSection) {
-    document.querySelector(`[data-section="${savedSection}"]`)?.click();
-}
-
+    closePackageModal();
+await loadPRPackages();
 showNotification('Saved successfully!', 'success');
         }
 
@@ -293,13 +349,47 @@ function createPackageCard(pkg) {
         </div>
 
         <div class="flex items-center gap-3">
-            <button onclick="openPackageModal('${pkg.id}')" 
-                class="flex-1 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold rounded-lg text-sm transition-colors flex items-center justify-center gap-2">
-                <i class="fas fa-edit text-xs"></i> Edit Package
-            </button>
-        </div>
+    <button onclick="openPackageModal('${pkg.id}')" 
+        class="flex-1 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold rounded-lg text-sm transition-colors flex items-center justify-center gap-2">
+        <i class="fas fa-edit text-xs"></i> Edit Package
+    </button>
+
+    <button onclick="deletePackage('${pkg.id}')"
+        class="flex-1 py-2.5 bg-red-50 hover:bg-red-100 text-red-700 font-semibold rounded-lg text-sm transition-colors flex items-center justify-center gap-2">
+        <i class="fas fa-trash text-xs"></i> Delete
+    </button>
+</div>
     `;
+    
     return card;
+}
+
+async function deletePackage(packageId) {
+    const confirmDelete = confirm("Are you sure you want to delete this package?");
+    if (!confirmDelete) return;
+
+    const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+
+    try {
+        const response = await fetch(
+            `http://localhost:5000/api/packages/${packageId}?email=${encodeURIComponent(currentUser.email)}`,
+            { method: 'DELETE' }
+        );
+
+        const data = await response.json();
+
+        if (response.ok && data.status === "success") {
+            currentPackages = currentPackages.filter(pkg => pkg.id !== packageId);
+
+            renderPackages(); // one quick redraw only
+            showNotification("Package deleted successfully!", "success");
+        } else {
+            showNotification(data.message || "Failed to delete package", "error");
+        }
+    } catch (error) {
+        console.error("Delete error:", error);
+        showNotification("Error deleting package", "error");
+    }
 }
 
 function getStatusClass(status) {
@@ -342,23 +432,7 @@ function closePackageModal() {
     resetForm();
 }
 
-function addDeliverableField(data = null) {
-    const container = document.getElementById('deliverablesContainer');
-    const div = document.createElement('div');
-    div.className = 'deliverable-item flex gap-2 mb-3 animate-fadeIn';
-    div.innerHTML = `
-        <input type="text" placeholder="e.g. 1x Reel" value="${data ? data.name : ''}" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-        <input type="date" value="${data ? data.dueDate : ''}" class="border border-gray-300 rounded-lg px-2 py-2 text-sm outline-none">
-        <select class="border border-gray-300 rounded-lg px-2 py-2 text-sm outline-none bg-gray-50">
-            <option value="pending" ${data?.status === 'pending' ? 'selected' : ''}>Pending</option>
-            <option value="completed" ${data?.status === 'completed' ? 'selected' : ''}>Done</option>
-        </select>
-        <button type="button" onclick="this.parentElement.remove()" class="text-red-400 hover:text-red-600 px-1 transition-colors">
-            <i class="fas fa-times-circle"></i>
-        </button>
-    `;
-    container.appendChild(div);
-}
+
 
 function showNotification(message, type) {
     const notification = document.createElement('div');
