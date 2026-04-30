@@ -6,23 +6,15 @@ import random
 import requests
 import threading
 import time
-
 from datetime import datetime, timedelta
 from collections import defaultdict
-
 app = Flask(__name__)
 CORS(app)
-
-
 DB_FILE = "database.db"
-
-
 def get_db_connection():
     conn = sqlite3.connect(DB_FILE)
     conn.row_factory = sqlite3.Row
     return conn
-
-
 def init_db():
     conn = get_db_connection()
 
@@ -34,7 +26,6 @@ def init_db():
             trustScore INTEGER DEFAULT 50
         )
     """)
-
     alter_queries = [
         "ALTER TABLE users ADD COLUMN firstName TEXT",
         "ALTER TABLE users ADD COLUMN lastName TEXT",
@@ -49,13 +40,11 @@ def init_db():
         "ALTER TABLE users ADD COLUMN bio TEXT",
         "ALTER TABLE social_accounts ADD COLUMN identifier TEXT"
     ]
-
     for query in alter_queries:
         try:
             conn.execute(query)
         except Exception:
             pass
-
     conn.execute("""
         CREATE TABLE IF NOT EXISTS packages (
             id TEXT PRIMARY KEY,
@@ -804,7 +793,7 @@ def insert_dummy():
     conn = sqlite3.connect(DB_FILE)
     cursor = conn.cursor()
 
-    user_email = "sahithireddy@gmail.com"
+    user_email = "demo@influencehub.com"
 
     dummy_data = [
         ("Freelancing", "Business", 3000, "2025-09-10"),
@@ -840,19 +829,27 @@ def insert_dummy():
     conn.close()
 
     return "Dummy inserted"
-
+    
 
 @app.route("/delete-dummy")
 def delete_dummy():
     conn = sqlite3.connect(DB_FILE)
     cursor = conn.cursor()
 
+    # Delete old dummy revenue
     cursor.execute("DELETE FROM revenue WHERE notes = 'Dummy data'")
+    
+    # Delete new 6-month dummy revenue
+    cursor.execute("DELETE FROM revenue WHERE id LIKE 'rev_dummy_%'")
+    
+    # Delete new 6-month dummy packages
+    cursor.execute("DELETE FROM packages WHERE id LIKE 'pkg_dummy_%'")
 
     conn.commit()
     conn.close()
 
-    return "Dummy data deleted"
+    return "Dummy data deleted successfully!"
+
 
 
 if __name__ == "__main__":

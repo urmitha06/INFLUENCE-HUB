@@ -79,11 +79,13 @@ function loadAnalyticsContent(container) {
             <div class="bg-white p-6 rounded-xl shadow-md border border-gray-100">
                 <div class="flex justify-between items-center mb-6">
                     <h3 class="text-lg font-semibold">Performance Goals</h3>
-                    <button class="text-purple-600 hover:text-purple-700 text-sm font-medium" type="button">
-                        <i class="fas fa-edit mr-1"></i> Edit Goals
+                    <button id="editGoalsBtn" class="text-purple-600 hover:text-purple-700 text-sm font-medium" type="button">
+                           <i class="fas fa-edit mr-1"></i> Edit Goals
                     </button>
+
                 </div>
                 <div class="space-y-6" id="performanceGoals"></div>
+                <div class="space-y-6 mt-4" id="customGoals"></div>
                 <div class="mt-6 p-4 bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg">
                     <div class="flex items-center">
                         <div class="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center mr-3">
@@ -150,12 +152,18 @@ async function loadUnifiedAnalytics(period = null) {
         let accounts = [];
 
         if (currentUser.email === "demo@influencehub.com") {
-            const res = await fetch(`http://localhost:5000/api/social?email=${currentUser.email}`);
+            // demo → use demo API
+            const res = await fetch(`http://localhost:5000/api/social?email=${encodeURIComponent(currentUser.email)}`);
             const data = await res.json();
             accounts = (data.status === "success" && Array.isArray(data.accounts)) ? data.accounts : [];
         } else {
-            accounts = getSeedAnalyticsAccounts(currentUser.email);
+            // REAL USERS → use DB accounts
+            const res = await fetch(`http://localhost:5000/api/social/user?email=${encodeURIComponent(currentUser.email)}`);
+            const data = await res.json();
+            accounts = (data.status === "success" && Array.isArray(data.accounts)) ? data.accounts : [];
         }
+
+        console.log("Analytics Accounts:", accounts); // DEBUG
 
         const snapshot = buildAnalyticsSnapshot(accounts, selectedPeriod);
 
@@ -164,6 +172,7 @@ async function loadUnifiedAnalytics(period = null) {
         renderUnifiedPlatformPerformance(snapshot.platforms, selectedPeriod);
         renderUnifiedPerformanceGoals(snapshot.platforms);
         renderRecommendations(snapshot);
+
     } catch (err) {
         console.error("Error loading analytics:", err);
     }
@@ -521,6 +530,7 @@ function renderUnifiedPerformanceGoals(accounts) {
     }
 }
 
+
 // ===== LISTENERS =====
 function setupAnalyticsListeners() {
     const periodSelect = document.getElementById("analyticsPeriod");
@@ -528,6 +538,14 @@ function setupAnalyticsListeners() {
         periodSelect.dataset.bound = "true";
         periodSelect.addEventListener("change", function () {
             updateAnalyticsByPeriod(this.value);
+        });
+    }
+
+    const editBtn = document.getElementById("editGoalsBtn");
+    if (editBtn && !editBtn.dataset.bound) {
+        editBtn.dataset.bound = "true";
+        editBtn.addEventListener("click", function () {
+            openEditGoalsModal(); 
         });
     }
 
@@ -559,6 +577,29 @@ function showAnalyticsExportMessage() {
     }, 2500);
 }
 
+// Function to add a new custom goal from your modal
+function addCustomPerformanceGoal() {
+    const name = document.getElementById("newGoalName").value;
+    const target = parseInt(document.getElementById("newGoalTarget").value);
+    
+    if (!name || !target) return alert("Please enter both name and target!");
+
+    // Get existing custom goals or start new array
+    const customGoals = JSON.parse(localStorage.getItem("user_custom_goals")) || [];
+    
+    // Add the new goal object
+    customGoals.push({
+        id: Date.now(),
+        name: name,
+        current: 0, // New goals start at 0
+        target: target,
+        color: "from-indigo-500 to-purple-500"
+    });
+
+    // Save and refresh the UI
+    localStorage.setItem("user_custom_goals", JSON.stringify(customGoals));
+    renderUnifiedPerformanceGoals(); // This will now show the new goal
+}
 // ===== HELPERS =====
 const analyticsStyle = document.createElement("style");
 analyticsStyle.textContent = `

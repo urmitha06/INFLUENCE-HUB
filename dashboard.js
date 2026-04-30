@@ -7,10 +7,8 @@ let socialAccounts = [];
 document.addEventListener('DOMContentLoaded', async function () {
     loadUserData();
     setupNavigation();
-
     loadDashboardRevenue();
     initDashboardRevenueChart(7);
-
     const currentUser = JSON.parse(localStorage.getItem("currentUser"));
     if (currentUser) {
         const nameEl = document.getElementById("dropdownUserName");
@@ -21,39 +19,29 @@ document.addEventListener('DOMContentLoaded', async function () {
         // Load social data once normally
         await fetchLiveSocialAccounts();
     }
-
     setProfileInitials();
     generateCreativeBoard();
-
     document.getElementById("revenueRange")
         ?.addEventListener("change", function () {
             const days = Number(this.value);
             initDashboardRevenueChart(days);
         });
-
     setupProfileDropdown();
     generateDashboardData();
-
     const savedSection = localStorage.getItem('activeSection');
     if (savedSection) {
         document.querySelector(`[data-section="${savedSection}"]`)?.click();
     }
 });
 
-
-// ================= LIVE SOCIAL HELPERS =================
-
-// ================= LIVE SOCIAL HELPERS =================
-
 function updateFollowersFromAccounts(accounts) {
     const totalFollowersEl = document.getElementById("totalFollowers");
     if (!totalFollowersEl) return;
-
     const total = (accounts || []).reduce((sum, acc) => {
         return sum + (parseInt(acc.followers) || 0);
     }, 0);
-
     totalFollowersEl.textContent = formatFollowers(total);
+
 }
 
 function updateSocialAccountsState(accounts) {
@@ -71,6 +59,7 @@ function updateSocialAccountsState(accounts) {
             acc.platform === "YouTube" ? "red" :
             acc.platform === "TikTok" ? "black" :
             "blue",
+
         followers: formatFollowers(acc.followers),
         growth: `${Number(acc.growth || 0) >= 0 ? '+' : ''}${formatFollowers(Math.abs(Number(acc.growth || 0)))}`,
         posts: String(acc.posts || 0),
@@ -78,7 +67,6 @@ function updateSocialAccountsState(accounts) {
         connected: true
     }));
 }
-
 async function fetchLiveSocialAccounts() {
     const currentUser = JSON.parse(localStorage.getItem("currentUser"));
     if (!currentUser) return [];
@@ -107,18 +95,13 @@ async function fetchLiveSocialAccounts() {
         return [];
     }
 }
-
 async function loadTotalFollowers() {
     await fetchLiveSocialAccounts();
 }
-
 async function loadUserSocialAccounts(container) {
     await fetchLiveSocialAccounts();
     loadSocialMediaContent(container);
 }
-
-// ================= REVENUE =================
-
 async function loadDashboardRevenue() {
     const currentUser = JSON.parse(localStorage.getItem("currentUser"));
     if (!currentUser) return;
@@ -373,7 +356,7 @@ async function initDashboardRevenueChart(range = 7) {
 
         let totals = {};
 
-        const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
         const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
         if (range === 7) {
@@ -393,7 +376,9 @@ async function initDashboardRevenueChart(range = 7) {
             let key;
 
             if (range === 7) {
-                key = days[d.getDay()];
+               let dayIndex = d.getDay();
+               dayIndex = (dayIndex + 6) % 7;  // shift to Monday-first
+               key = days[dayIndex];
             } else if (range === 30) {
                 const diffDays = Math.floor((today - d) / (1000 * 60 * 60 * 24));
                 const weekIndex = Math.floor(diffDays / 7) + 1;
@@ -417,7 +402,9 @@ async function initDashboardRevenueChart(range = 7) {
             let key;
 
             if (range === 7) {
-                key = days[d.getDay()];
+                let dayIndex = d.getDay();
+               dayIndex = (dayIndex + 6) % 7;  // shift to Monday-first
+               key = days[dayIndex];
             } else if (range === 30) {
                 const diffDays = Math.floor((today - d) / (1000 * 60 * 60 * 24));
                 const weekIndex = Math.floor(diffDays / 7) + 1;
@@ -598,6 +585,11 @@ document.getElementById("addContentBtn").onclick = function () {
     modal.classList.remove("hidden");
     modal.classList.add("flex");
 };
+function openContentModal() {
+    const modal = document.getElementById("contentModal");
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+}
 
 function closeContentModal() {
     const modal = document.getElementById("contentModal");
@@ -622,14 +614,7 @@ function getCalendarEventsKey() {
     return email ? `calendarEvents_${email}` : "calendarEvents_guest";
 }
 
-function getCreativeBoardItems() {
-    return JSON.parse(localStorage.getItem(getCreativeBoardKey())) || [];
-}
-
-function setCreativeBoardItems(items) {
-    localStorage.setItem(getCreativeBoardKey(), JSON.stringify(items));
-}
-
+/* KEEP CALENDAR */
 function getCalendarEvents() {
     return JSON.parse(localStorage.getItem(getCalendarEventsKey())) || {};
 }
@@ -638,81 +623,27 @@ function setCalendarEvents(eventsObj) {
     localStorage.setItem(getCalendarEventsKey(), JSON.stringify(eventsObj));
 }
 
-function generateCreativeBoard() {
-    const board = document.getElementById("creativeBoard");
-    if (!board) return;
+/* CHANGE CREATIVE BOARD */
+function getCreativeBoardItems() {
+    return JSON.parse(localStorage.getItem(getCreativeBoardKey())) || [];
+}
 
-    const items = getCreativeBoardItems();
+function setCreativeBoardItems(items) {
+    localStorage.setItem(getCreativeBoardKey(), JSON.stringify(items));
+}
 
-    board.innerHTML = "";
-
-    const statusColors = {
-        Scheduled: "bg-blue-100 text-blue-800",
-        Editing: "bg-yellow-100 text-yellow-800",
-        Draft: "bg-gray-100 text-gray-800",
-        Published: "bg-green-100 text-green-800"
+function getPlatformIcon(platform) {
+    const icons = {
+        Instagram: "instagram",
+        YouTube: "youtube",
+        TikTok: "tiktok",
+        Twitter: "twitter",
+        Facebook: "facebook",
+        LinkedIn: "linkedin"
     };
-
-    if (items.length === 0) {
-        board.innerHTML = `<p class="text-gray-400 text-sm">No content added yet</p>`;
-        return;
-    }
-
-    items.forEach(item => {
-        const displayDate = formatContentDate(item.date);
-
-        const div = document.createElement("div");
-        div.className = "flex items-center justify-between p-4 border rounded-xl hover:bg-gray-50";
-
-        div.innerHTML = `
-            <div class="flex items-center">
-                <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-purple-100 to-blue-100 flex items-center justify-center mr-4">
-                    <i class="fab fa-${item.platform.toLowerCase()} text-purple-600"></i>
-                </div>
-                <div>
-                    <h4 class="font-medium">${item.title}</h4>
-                    <p class="text-sm text-gray-500">${displayDate}</p>
-                </div>
-            </div>
-
-            <span class="px-3 py-1 rounded-full text-xs font-medium ${statusColors[item.status]}">
-                ${item.status}
-            </span>
-        `;
-
-        board.appendChild(div);
-    });
+    return icons[platform] || "pen";
 }
 
-function saveContent() {
-    const title = document.getElementById("contentTitle").value.trim();
-    const platform = document.getElementById("contentPlatform").value;
-    const status = document.getElementById("contentStatus").value;
-    const date = document.getElementById("contentDate").value;
-
-    if (!title || !date) {
-        alert("Please fill all fields");
-        return;
-    }
-
-    let items = getCreativeBoardItems();
-
-    items.push({
-        id: Date.now(),
-        title,
-        platform,
-        status,
-        date
-    });
-
-    setCreativeBoardItems(items);
-
-    generateCreativeBoard();
-    closeContentModal();
-
-    document.getElementById("contentTitle").value = "";
-    document.getElementById("contentDate").value = "";
-}
 function formatContentDate(dateString) {
     if (!dateString) return "";
 
@@ -727,19 +658,167 @@ function formatContentDate(dateString) {
     if (diff === 0) return "Today";
     if (diff === 1) return "Tomorrow";
     if (diff <= 7 && diff > 1) return "This week";
-    if (diff <= 14) return "Next week";
+    if (diff <= 14 && diff > 7) return "Next week";
 
-    return contentDate.toLocaleDateString();
+    return contentDate.toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+    });
+}
+
+function generateCreativeBoard() {
+    const board = document.getElementById("creativeBoard");
+    if (!board) return;
+
+    const items = getCreativeBoardItems();
+    board.innerHTML = "";
+
+    const statusColors = {
+        Scheduled: "bg-blue-100 text-blue-800",
+        Editing: "bg-yellow-100 text-yellow-800",
+        Draft: "bg-gray-100 text-gray-800",
+        Published: "bg-green-100 text-green-800",
+        "On Hold": "bg-red-100 text-red-800"
+    };
+
+    if (items.length === 0) {
+        board.innerHTML = `<p class="text-gray-400 text-sm">No content added yet</p>`;
+        return;
+    }
+
+    items.forEach((item) => {
+        const displayDate = formatContentDate(item.date);
+        const iconClass = getPlatformIcon(item.platform);
+
+        const div = document.createElement("div");
+        div.className = "flex items-center justify-between p-4 border rounded-xl hover:bg-gray-50";
+
+        div.innerHTML = `
+            <div class="flex items-center">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-purple-100 to-blue-100 flex items-center justify-center mr-4">
+                    <i class="fab fa-${iconClass} text-purple-600"></i>
+                </div>
+                <div>
+                    <h4 class="font-medium">${item.title}</h4>
+                    <p class="text-sm text-gray-500">${displayDate}</p>
+                    <p class="text-xs text-gray-400">${item.platform}</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <span class="px-3 py-1 rounded-full text-xs font-medium ${statusColors[item.status] || "bg-gray-100 text-gray-800"}">
+                    ${item.status}
+                </span>
+                <button type="button" onclick="editContent(${item.id})" class="text-blue-600 hover:text-blue-800">
+                    <i class="fas fa-edit"></i>
+                </button>
+                <button type="button" onclick="deleteContent(${item.id})" class="text-red-600 hover:text-red-800">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        `;
+
+        board.appendChild(div);
+    });
+}
+
+function saveContent() {
+    const title = document.getElementById("contentTitle").value.trim();
+    const descriptionElem = document.getElementById("contentDescription");
+    const description = descriptionElem ? descriptionElem.value.trim() : "";
+    const platform = document.getElementById("contentPlatform").value;
+    const status = document.getElementById("contentStatus").value;
+    const date = document.getElementById("contentDate").value;
+    const editIdElem = document.getElementById("editContentId");
+    const editId = editIdElem ? editIdElem.value : "";
+
+    if (!title || !date) {
+        alert("Please fill all required fields");
+        return;
+    }
+
+    let items = getCreativeBoardItems();
+
+    if (editId) {
+        items = items.map(item =>
+            item.id == editId
+                ? {
+                    ...item,
+                    title,
+                    description,
+                    platform,
+                    status,
+                    date
+                  }
+                : item
+        );
+    } else {
+        items.push({
+            id: Date.now(),
+            title,
+            description,
+            platform,
+            status,
+            date
+        });
+    }
+
+    setCreativeBoardItems(items);
+    generateCreativeBoard();
+    closeContentModal();
+    clearContentForm();
+}
+
+function editContent(id) {
+    const items = getCreativeBoardItems();
+    const item = items.find(i => i.id === id);
+    if (!item) return;
+
+    document.getElementById("contentTitle").value = item.title || "";
+    if (document.getElementById("contentDescription")) {
+        document.getElementById("contentDescription").value = item.description || "";
+    }
+    document.getElementById("contentPlatform").value = item.platform || "Instagram";
+    document.getElementById("contentStatus").value = item.status || "Draft";
+    document.getElementById("contentDate").value = item.date || "";
+
+    const editIdElem = document.getElementById("editContentId");
+    if (editIdElem) {
+        editIdElem.value = item.id;
+    }
+
+    openContentModal();
 }
 
 function deleteContent(id) {
     let items = getCreativeBoardItems();
-
-    items = items.filter(i => i.id !== id);
-
+    items = items.filter(i => Number(i.id) !== Number(id));
     setCreativeBoardItems(items);
     generateCreativeBoard();
 }
+
+function clearContentForm() {
+    document.getElementById("contentTitle").value = "";
+    if (document.getElementById("contentDescription")) {
+        document.getElementById("contentDescription").value = "";
+    }
+    document.getElementById("contentPlatform").value = "Instagram";
+    document.getElementById("contentStatus").value = "Draft";
+    document.getElementById("contentDate").value = "";
+
+    const editIdElem = document.getElementById("editContentId");
+    if (editIdElem) {
+        editIdElem.value = "";
+    }
+}
+document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("addContentBtn")?.addEventListener("click", openContentModal);
+    document.getElementById("saveContentBtn")?.addEventListener("click", saveContent);
+    document.getElementById("cancelContentModalBtn")?.addEventListener("click", closeContentModal);
+
+    generateCreativeBoard();
+});
 
 generateCreativeBoard();
 
@@ -1220,7 +1299,6 @@ function loadSectionContent(key) {
     }
 
     if (key === 'settings') {
-        const container = document.getElementById('settingsSection');
-        if (container) loadSettingsContent(container);
-    }
+    initializeSettingsTabs(); // optional if you have tab logic
+}
 }

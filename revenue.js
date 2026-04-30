@@ -8,44 +8,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const closeBtn = document.getElementById('closeRevenueModalBtn');
     const cancelBtn = document.getElementById('cancelRevenueBtn');
     const revenueModal = document.getElementById('revenueModal');
-
     if (closeBtn) closeBtn.onclick = () => closeRevenueModal();
     if (cancelBtn) cancelBtn.onclick = () => closeRevenueModal();
-    
-    // generateTrendChart({
-    //     Mon: 0,
-    //     Tue: 200,
-    //     Wed: 0,
-    //     Thu: 500,
-    //     Fri: 100,
-    //     Sat: 0,
-    //     Sun: 300
-    // });
 
     if (document.getElementById('revenueSourcesTable')) {
         loadRevenueData();
     }
-
-    // loadTrendChart("6months");
-
     const filter = document.getElementById("trendFilter");
-
     if (filter) {
     controlChartByFilter("all");
-
-
     filter.addEventListener("change", () => {
         controlChartByFilter("all");
 
     });
+}});
 
-}
-
- 
-});
-
-
-    // Global Event Delegation for Dynamic Buttons
+// Global Event Delegation for Dynamic Buttons
     document.addEventListener('click', (e) => {
         if (e.target.id === 'addRevenueBtn' || e.target.id === 'addFirstRevenueBtn' || e.target.closest('#addRevenueBtn')) {
             openRevenueModal();
