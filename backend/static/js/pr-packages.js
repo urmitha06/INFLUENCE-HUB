@@ -70,13 +70,12 @@ async function loadPRPackages() {
             let newStatus = (pkg.status || '').toLowerCase();
 
             if (deliverables.length === 0) {
-                newStatus = 'pending';
+                newStatus = "pending";
             } else if (hasPendingDeliverable) {
-                newStatus = 'pending';
+                newStatus = "pending";
             } else if (allCompleted) {
-                newStatus = 'completed';
+                newStatus = "completed";
             }
-
             if (newStatus !== (pkg.status || '').toLowerCase()) {
                 pkg.status = newStatus;
 
@@ -192,7 +191,7 @@ function updateDropdownStats(packages) {
 
 // ===== ACTIONS: SAVE & EDIT =====
 
-function addDeliverableField() {
+function addDeliverableField(deliverable = {}) {
     const container = document.getElementById('deliverablesContainer');
 
     const div = document.createElement('div');
@@ -200,23 +199,23 @@ function addDeliverableField() {
 
     div.innerHTML = `
         <select class="deliverable-count border rounded px-3 py-2 w-full">
-            <option value="1">1</option>
-            <option value="2">2</option>
-            <option value="3">3</option>
-            <option value="4">4</option>
-            <option value="5">5</option>
+            <option value="1" ${deliverable.count == 1 ? "selected" : ""}>1</option>
+            <option value="2" ${deliverable.count == 2 ? "selected" : ""}>2</option>
+            <option value="3" ${deliverable.count == 3 ? "selected" : ""}>3</option>
+            <option value="4" ${deliverable.count == 4 ? "selected" : ""}>4</option>
+            <option value="5" ${deliverable.count == 5 ? "selected" : ""}>5</option>
         </select>
 
         <select class="deliverable-type border rounded px-3 py-2 w-full">
-            <option value="Reel">Reel</option>
-            <option value="Post">Post</option>
-            <option value="Story">Story</option>
-            <option value="Short">Short</option>
+            <option value="Reel" ${deliverable.type === "Reel" ? "selected" : ""}>Reel</option>
+            <option value="Post" ${deliverable.type === "Post" ? "selected" : ""}>Post</option>
+            <option value="Story" ${deliverable.type === "Story" ? "selected" : ""}>Story</option>
+            <option value="Short" ${deliverable.type === "Short" ? "selected" : ""}>Short</option>
         </select>
 
         <select class="deliverable-status border rounded px-3 py-2 w-full">
-            <option value="pending">Pending</option>
-            <option value="completed">Completed</option>
+            <option value="pending" ${(deliverable.status || "").toLowerCase() === "pending" ? "selected" : ""}>Pending</option>
+            <option value="completed" ${(deliverable.status || "").toLowerCase() === "completed" ? "selected" : ""}>Completed</option>
         </select>
     `;
 

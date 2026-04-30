@@ -6,7 +6,7 @@
   <title>Login</title>
 
   <!-- Tailwind CSS -->
-  <link href="./dist/output.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='dist/output.css') }}" rel="stylesheet">
 
  
 </head>
@@ -52,7 +52,7 @@
 
     <p class="text-sm text-center text-gray-500 mt-4">
       Don’t have an account?
-      <a href="register.html" class="text-blue-600 hover:underline">Sign up</a>
+      <a href="/register-page" class="text-blue-600 hover:underline">Sign up</a>
     </p>
 
   </div>
@@ -73,7 +73,7 @@
             const data = await response.json();
             if (data.status === "success") {
                 localStorage.setItem('currentUser', JSON.stringify(data.user));
-                window.location.href = "dashboard.html";
+                window.location.href = "/dashboard";
             } else {
                 alert(data.message);
             }

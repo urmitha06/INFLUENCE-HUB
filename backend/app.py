@@ -10,6 +10,26 @@ from datetime import datetime, timedelta
 from collections import defaultdict
 app = Flask(__name__)
 CORS(app)
+@app.route("/")
+def home():
+    return render_template("index.html")
+
+@app.route("/login-page")
+def login_page():
+    return render_template("login.html")
+
+@app.route("/register-page")
+def register_page():
+    return render_template("register.html")
+
+@app.route("/contact")
+def contact_page():
+    return render_template("contact.html")
+
+@app.route("/dashboard")
+def dashboard_page():
+    return render_template("dashboard.html")
+
 DB_FILE = "database.db"
 def get_db_connection():
     conn = sqlite3.connect(DB_FILE)

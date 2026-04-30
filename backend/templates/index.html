@@ -4,25 +4,25 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>InfluenceHub</title>
-  <link rel="stylesheet" href="style.css"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
 
 <nav class="navbar">
   <!-- Left -->
-  <div class="logo"><img src="logo.png" height="30" width="35">InfluenceHub </div>
+  <div class="logo"><img src="{{ url_for('static', filename='images/logo.png') }}" height="30" width="35">InfluenceHub </div>
 
   <!-- Center -->
   <ul class="nav-center">
-    <li><a href="index.html">Home</a></li>
-    <li><a href="contact.html">Contact</a></li>
+    <li><a href="/">Home</a></li>
+    <li><a href="/contact">Contact</a></li>
   </ul>
 
   <!-- Right -->
   <ul class="nav-right">
-    <li><a href="register.html">Sign Up</a></li>
-    <li><a href="login.html"><button class="btn">Login</button></a></li>
+    <li><a href="/register-page">Sign Up</a></li>
+    <li><a href="/login-page"><button class="btn">Login</button></a></li>
   </ul>
 </nav>
 
@@ -56,25 +56,25 @@
 
   <div class="cards">
     <div class="card">
-      <img src="earning.png" height="100" width="100" style="display:block; margin:0 auto;">
+      <img src="{{ url_for('static', filename='images/earning.png') }}" height="100" width="100" style="display:block; margin:0 auto;">
       <h3>💰 Earnings Dashboard</h3>
       <p>Track the income streams with all detailed breakdowns.</p>
     </div>
 
     <div class="card">
-      <img src="analytics.png" height="100" width="100" style="display:block; margin:0 auto;">
+      <img src="{{ url_for('static', filename='images/analytics.png') }}" height="100" width="100" style="display:block; margin:0 auto;">
       <h3>📊 Performance Analytics</h3>
       <p>Visualize growth using interactive chart and graphs.</p>
     </div>
 
     <div class="card">
-      <img src="collab.jpg" height="100" width="100" style="display:block; margin:0 auto;">
+      <img src="{{ url_for('static', filename='images/collab.jpg') }}" height="100" width="100" style="display:block; margin:0 auto;">
       <h3>🤝 Collaboration Tracker</h3>
       <p>Manage partnerships, deadlines and payments regularly.</p>
     </div>
 
     <div class="card">
-      <img src="log.png" height="100" width="100" style="display:block; margin:0 auto;">
+      <img src="{{ url_for('static', filename='images/log.png') }}"height="100" width="100" style="display:block; margin:0 auto;">
       <h3>📦 PR Package Log</h3>
       <p>Track received products and required content.</p>
     </div>

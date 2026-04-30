@@ -86,7 +86,7 @@ function loadAnalyticsContent(container) {
                 </div>
                 <div class="space-y-6" id="performanceGoals"></div>
                 <div class="space-y-6 mt-4" id="customGoals"></div>
-                <div class="mt-6 p-4 bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg">
+                <div id="performanceSummary" class="mt-6 p-4 bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg">
                     <div class="flex items-center">
                         <div class="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center mr-3">
                             <i class="fas fa-trophy text-purple-600"></i>
@@ -475,7 +475,7 @@ function renderUnifiedPlatformPerformance(accounts, period) {
     });
 }
 
-function renderUnifiedPerformanceGoals(accounts) {
+function renderUnifiedPerformanceGoals(accounts = []) {
     const container = document.getElementById("performanceGoals");
     if (!container) return;
 
@@ -486,48 +486,124 @@ function renderUnifiedPerformanceGoals(accounts) {
         : 0;
     const totalViews = accounts.reduce((sum, a) => sum + (a.avgViews || 0), 0);
 
-    const goals = [
+    const defaultGoals = [
         { name: "Monthly Followers", current: totalFollowers, target: Math.max(totalFollowers + 5000, 10000), color: "from-purple-500 to-pink-500" },
         { name: "Monthly Posts", current: totalPosts, target: Math.max(totalPosts + 15, 50), color: "from-blue-500 to-cyan-500" },
         { name: "Avg Engagement", current: Number(avgEngagement.toFixed(1)), target: 8.0, color: "from-green-500 to-emerald-500" },
         { name: "Reach / Views", current: totalViews, target: Math.max(totalViews + 15000, 50000), color: "from-orange-500 to-red-500" }
     ];
 
+    const savedGoals = JSON.parse(localStorage.getItem("performance_goals")) || {};
+    const goals = defaultGoals.map(goal => ({
+        ...goal,
+        target: savedGoals[goal.name] || goal.target
+    }));
+
     container.innerHTML = "";
 
     goals.forEach(goal => {
         const percentage = Math.min(100, Math.round((goal.current / goal.target) * 100));
+        const completed = percentage >= 100;
+
         const goalDiv = document.createElement("div");
         goalDiv.innerHTML = `
             <div class="flex justify-between text-sm">
                 <span class="font-medium text-gray-700">${goal.name}</span>
-                <span class="font-medium">${Number(goal.current).toLocaleString()} / ${Number(goal.target).toLocaleString()}</span>
+                <span class="font-medium">
+                    ${Number(goal.current).toLocaleString()} / ${Number(goal.target).toLocaleString()}
+                    ${completed ? " ✅ Completed" : ""}
+                </span>
             </div>
-            <div class="flex items-center">
+
+            <div class="flex items-center mt-2">
                 <div class="flex-1 bg-gray-200 rounded-full h-2">
                     <div class="bg-gradient-to-r ${goal.color} h-2 rounded-full" style="width: ${percentage}%"></div>
                 </div>
-                <span class="ml-3 text-sm font-medium ${percentage >= 80 ? "text-green-600" : percentage >= 50 ? "text-yellow-600" : "text-red-600"}">
+                <span class="ml-3 text-sm font-medium ${completed ? "text-green-600" : percentage >= 50 ? "text-yellow-600" : "text-red-600"}">
                     ${percentage}%
                 </span>
             </div>
+
+            ${completed ? `
+                <p class="text-xs text-green-600 mt-1">
+                    Target reached! You can increase this goal for next month.
+                </p>
+            ` : ""}
         `;
+
         container.appendChild(goalDiv);
     });
 
-    const progressValues = [
-        totalFollowers / (totalFollowers + 5000),
-        totalPosts / (totalPosts + 40),
-        totalViews / (totalViews + 50000),
-        avgEngagement / 8.5
-    ];
+    window.currentAnalyticsGoals = goals;
+   const summaryBox = document.getElementById("performanceSummary");
 
-    const overall = Math.round((progressValues.reduce((a, b) => a + b, 0) / progressValues.length) * 100);
+if (summaryBox && goals.length > 0) {
+    const overall = Math.round(
+        goals.reduce((sum, g) => sum + Math.min(100, (g.current / g.target) * 100), 0) / goals.length
+    );
 
-    const progressText = document.querySelector('#analyticsSection .mt-6.p-4.bg-gradient-to-r.from-purple-50.to-blue-50 .text-sm.text-gray-600');
-    if (progressText) {
-        progressText.textContent = `You're on track to hit ${overall}% of your monthly goals`;
+    const textEl = summaryBox.querySelector("p.text-sm");
+
+    if (textEl) {
+        textEl.innerHTML =
+            `You are on track to achieve <strong>${overall}%</strong> of your goals this month.`;
     }
+}
+}
+function openEditGoalsModal() {
+    const oldModal = document.getElementById("editGoalsModal");
+    if (oldModal) oldModal.remove();
+
+    const goals = window.currentAnalyticsGoals || [];
+    const modal = document.createElement("div");
+    modal.id = "editGoalsModal";
+    modal.className = "fixed inset-0 bg-black/50 flex items-center justify-center z-[9999]";
+
+    modal.innerHTML = `
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl">
+            <h2 class="text-xl font-bold mb-4">Edit Performance Goals</h2>
+
+            <div class="space-y-4">
+                ${goals.map(goal => `
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">${goal.name}</label>
+                        <input type="number" data-goal="${goal.name}" value="${goal.target}"
+                            class="goal-input w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500">
+                    </div>
+                `).join("")}
+            </div>
+
+            <div class="flex justify-end gap-3 mt-6">
+                <button onclick="document.getElementById('editGoalsModal').remove()"
+                    class="px-4 py-2 bg-gray-200 rounded-lg">
+                    Cancel
+                </button>
+
+                <button onclick="saveEditedGoals()"
+                    class="px-4 py-2 bg-purple-600 text-white rounded-lg">
+                    Save Goals
+                </button>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+}
+
+function saveEditedGoals() {
+    const inputs = document.querySelectorAll(".goal-input");
+    const goals = {};
+
+    inputs.forEach(input => {
+        goals[input.dataset.goal] = Number(input.value);
+    });
+
+    localStorage.setItem("performance_goals", JSON.stringify(goals));
+
+    document.getElementById("editGoalsModal")?.remove();
+
+    const period = document.getElementById("analyticsPeriod")?.value || "30days";
+    loadUnifiedAnalytics(period);
 }
 
 

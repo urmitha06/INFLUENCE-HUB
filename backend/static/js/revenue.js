@@ -1,7 +1,7 @@
 const API_BASE = "http://localhost:5000/api";
 const currentUser = JSON.parse(localStorage.getItem('currentUser'));
 const userEmail = currentUser?.email;
-
+let allRevenueItems = [];
 
 document.addEventListener('DOMContentLoaded', () => {
     // Only load if we are on the revenue section or it exists in DOM
@@ -63,21 +63,56 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ===== DATA LOADING =====
 async function loadRevenueData() {
-
     const currentUser = JSON.parse(localStorage.getItem('currentUser'));
-
-if (!currentUser) return;
+    if (!currentUser) return;
 
     try {
-        
-const response = await fetch(`${API_BASE}/revenue?email=${currentUser.email}`);
+        const response = await fetch(`${API_BASE}/revenue?email=${currentUser.email}`);
         const data = await response.json();
-        updateRevenueUI(data);
+
+        allRevenueItems = data;
+        updateRevenueStats("all");
     } catch (err) {
         console.error("Error loading revenue", err);
     }
 }
 
+function getFilteredRevenueItems(period) {
+    const now = new Date();
+
+    return allRevenueItems.filter(item => {
+        const rawDate = item.endDate || item.startDate;
+        if (!rawDate) return false;
+
+        const d = new Date(rawDate);
+
+        if (period === "all") return true;
+
+        if (period === "monthly") {
+            return d.getMonth() === now.getMonth() &&
+                   d.getFullYear() === now.getFullYear();
+        }
+
+        if (period === "quarterly") {
+            const currentQuarter = Math.floor(now.getMonth() / 3);
+            const itemQuarter = Math.floor(d.getMonth() / 3);
+
+            return currentQuarter === itemQuarter &&
+                   d.getFullYear() === now.getFullYear();
+        }
+
+        if (period === "yearly") {
+            return d.getFullYear() === now.getFullYear();
+        }
+
+        return true;
+    });
+}
+
+function updateRevenueStats(period = "all") {
+    const filteredItems = getFilteredRevenueItems(period);
+    updateRevenueUI(filteredItems);
+}
 
 // ===== UI UPDATES =====
 

@@ -1,5 +1,8 @@
 // Dashboard JavaScript
-
+const user = JSON.parse(localStorage.getItem("currentUser"));
+if (!user) {
+    window.location.href = "/login-page";
+}
 let latestLiveAccounts = [];
 let socialAccounts = [];
 
@@ -32,6 +35,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     if (savedSection) {
         document.querySelector(`[data-section="${savedSection}"]`)?.click();
     }
+    
 });
 
 function updateFollowersFromAccounts(accounts) {
@@ -72,10 +76,11 @@ async function fetchLiveSocialAccounts() {
     if (!currentUser) return [];
 
     try {
-        const res = await fetch(
-            `http://localhost:5000/api/social/user?email=${encodeURIComponent(currentUser.email)}`
-        );
+        const url = currentUser.email === "demo@influencehub.com"
+            ? `http://localhost:5000/api/social?email=${encodeURIComponent(currentUser.email)}`
+            : `http://localhost:5000/api/social/user?email=${encodeURIComponent(currentUser.email)}`;
 
+        const res = await fetch(url);
         const data = await res.json();
 
         if (data.status !== "success" || !Array.isArray(data.accounts)) {
@@ -135,13 +140,37 @@ function renderDashboardChart(data) {
         const height = (value / maxValue) * 150;
 
         const bar = document.createElement("div");
-        bar.className = "flex flex-col items-center";
+        bar.className = "flex flex-col items-center group relative";
 
         bar.innerHTML = `
-            <div class="w-6 bg-purple-600 rounded-t"
-                 style="height:${height}px"></div>
+            <div class="relative flex items-end justify-center" style="height:160px; width:32px;">
+                
+                <!-- Tooltip -->
+                <div class="dashboard-tooltip absolute left-1/2 -translate-x-1/2 bg-gray-900 text-white text-xs px-2 py-1 rounded opacity-0 pointer-events-none transition"
+                     style="bottom:${height + 8}px; white-space:nowrap;">
+                    ₹${Number(value).toLocaleString("en-IN")}
+                </div>
+
+                <!-- Bar -->
+                <div class="dashboard-bar w-6 bg-purple-600 rounded-t transition-all duration-300"
+                     style="height:${height}px"></div>
+            </div>
+
             <span class="text-xs mt-2 text-gray-500">${label}</span>
         `;
+
+        const tooltip = bar.querySelector(".dashboard-tooltip");
+        const barEl = bar.querySelector(".dashboard-bar");
+
+        bar.addEventListener("mouseenter", () => {
+            tooltip.style.opacity = "1";
+            barEl.style.filter = "brightness(1.2)";
+        });
+
+        bar.addEventListener("mouseleave", () => {
+            tooltip.style.opacity = "0";
+            barEl.style.filter = "brightness(1)";
+        });
 
         container.appendChild(bar);
     });
@@ -150,49 +179,27 @@ function renderDashboardChart(data) {
 function calculateDashboardRevenue(packages, revenues = []) {
     const totalEl = document.getElementById("totalEarnings");
 
-    const now = new Date();
-    const thisMonth = now.getMonth();
-    const thisYear = now.getFullYear();
-
-    let totalReceivedThisMonth = 0;
+    let prReceived = 0;
+    let otherRevenueReceived = 0;
 
     packages.forEach(pkg => {
-        if (pkg.status?.toLowerCase() !== "completed") return;
-        if (!pkg.endDate) return;
-
-        const completedDate = new Date(pkg.endDate);
-        const value = parseFloat(pkg.totalValue) || 0;
-
-        if (
-            completedDate.getMonth() === thisMonth &&
-            completedDate.getFullYear() === thisYear
-        ) {
-            totalReceivedThisMonth += value;
+        if (pkg.status?.toLowerCase() === "completed") {
+            prReceived += Number(pkg.totalValue) || 0;
         }
     });
 
     revenues.forEach(r => {
-        if (r.status?.toLowerCase() !== "completed") return;
-
-        const receivedDateRaw = r.endDate || r.startDate;
-        if (!receivedDateRaw) return;
-
-        const receivedDate = new Date(receivedDateRaw);
-        const amount = parseFloat(r.amount) || 0;
-
-        if (
-            receivedDate.getMonth() === thisMonth &&
-            receivedDate.getFullYear() === thisYear
-        ) {
-            totalReceivedThisMonth += amount;
+        if (r.status?.toLowerCase() === "completed") {
+            otherRevenueReceived += Number(r.amount) || 0;
         }
     });
 
+    const totalEarnings = prReceived + otherRevenueReceived;
+
     if (totalEl) {
-        totalEl.textContent = "₹" + totalReceivedThisMonth.toLocaleString("en-IN");
+        totalEl.textContent = "₹" + totalEarnings.toLocaleString("en-IN");
     }
 }
-
 function calculateDashboardCampaigns(packages) {
     const campaignEl = document.getElementById("activeCampaigns");
     const endingEl = document.getElementById("endingThisWeekText");
@@ -328,13 +335,12 @@ function setupProfileDropdown() {
     });
 
     const logoutBtn = document.getElementById("logoutBtn");
-
-    if (logoutBtn) {
-        logoutBtn.addEventListener("click", () => {
-            localStorage.removeItem("currentUser");
-            window.location.href = "index.html";
-        });
-    }
+if (logoutBtn) {
+    logoutBtn.addEventListener("click", function () {
+        localStorage.removeItem("currentUser");
+        window.location.href = "/";
+    });
+}   
 }
 
 async function initDashboardRevenueChart(range = 7) {
