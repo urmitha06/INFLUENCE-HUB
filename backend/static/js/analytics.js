@@ -475,6 +475,19 @@ function renderUnifiedPlatformPerformance(accounts, period) {
     });
 }
 
+function getCurrentUserEmail() {
+    const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+    return currentUser?.email || "guest";
+}
+
+function getPerformanceGoalsKey() {
+    return `performance_goals_${getCurrentUserEmail()}`;
+}
+
+function getCustomGoalsKey() {
+    return `user_custom_goals_${getCurrentUserEmail()}`;
+}
+
 function renderUnifiedPerformanceGoals(accounts = []) {
     const container = document.getElementById("performanceGoals");
     if (!container) return;
@@ -493,7 +506,7 @@ function renderUnifiedPerformanceGoals(accounts = []) {
         { name: "Reach / Views", current: totalViews, target: Math.max(totalViews + 15000, 50000), color: "from-orange-500 to-red-500" }
     ];
 
-    const savedGoals = JSON.parse(localStorage.getItem("performance_goals")) || {};
+    const savedGoals = JSON.parse(localStorage.getItem(getPerformanceGoalsKey())) || {};
     const goals = defaultGoals.map(goal => ({
         ...goal,
         target: savedGoals[goal.name] || goal.target
@@ -598,7 +611,7 @@ function saveEditedGoals() {
         goals[input.dataset.goal] = Number(input.value);
     });
 
-    localStorage.setItem("performance_goals", JSON.stringify(goals));
+    localStorage.setItem(getPerformanceGoalsKey(), JSON.stringify(goals));
 
     document.getElementById("editGoalsModal")?.remove();
 
@@ -661,7 +674,7 @@ function addCustomPerformanceGoal() {
     if (!name || !target) return alert("Please enter both name and target!");
 
     // Get existing custom goals or start new array
-    const customGoals = JSON.parse(localStorage.getItem("user_custom_goals")) || [];
+    const customGoals = JSON.parse(localStorage.getItem(getCustomGoalsKey())) || [];
     
     // Add the new goal object
     customGoals.push({
@@ -673,7 +686,7 @@ function addCustomPerformanceGoal() {
     });
 
     // Save and refresh the UI
-    localStorage.setItem("user_custom_goals", JSON.stringify(customGoals));
+    localStorage.setItem(getCustomGoalsKey(), JSON.stringify(customGoals));
     renderUnifiedPerformanceGoals(); // This will now show the new goal
 }
 // ===== HELPERS =====
